@@ -1,5 +1,5 @@
 // 资产簿 Service Worker：缓存优先，后台更新，保证离线可用
-const CACHE = 'zichanbu-v4';
+const CACHE = 'zichanbu-v5';
 const ASSETS = [
   './',
   './index.html',

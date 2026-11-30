@@ -532,12 +532,6 @@ function vHome() {
   h += `<section class="card" style="padding-bottom:6px"><div class="card-h"><h3>我的账户</h3><button class="more" id="newAcc">${ic('plus')} 账户</button></div>
     <div class="rows">${S.accounts.map(a => accRow(a, total)).join('')}</div></section>`;
 
-  const ci = distItems('class'), it = itemsTotal();
-  h += `<section class="card"><div class="card-h"><h3>资产分类</h3><button class="more" data-go="classes">管理 ${ic('chev')}</button></div>`;
-  h += ci.length ? `<p class="note" style="margin:-6px 0 12px">单独统计，不计入总资产 · 合计 ${money(it)}${total > 0 ? `，相当于总资产的 ${pct(it / total)}` : ''}</p>` + distBlock(ci, ci.length, '类资产')
-    : `<div class="empty">把各账户里的黄金、股票、债券等单独录入<br>即可在这里查看资产配置</div><div class="btn-row"><button class="btn ghost" data-go="classes">去录入</button></div>`;
-  h += `</section>`;
-
   const recent = [...S.records].sort(recSort).slice(0, 5);
   h += `<section class="card"><div class="card-h"><h3>最近记录</h3><button class="more" data-go="records">全部 ${ic('chev')}</button></div>`;
   h += recent.length ? `<div class="rows">${recent.map(recRow).join('')}</div>` : `<div class="empty">还没有记录，点下方 ＋ 记一笔</div>`;
@@ -565,7 +559,11 @@ function vDist() {
   h += `<section class="card"><div class="card-h"><h3>${distMode === 'account' ? '账户分布' : '币种分布'}</h3>
     <div class="seg" id="distSeg">${[['account', '账户'], ['currency', '币种']].map(([k, l]) => `<button data-m="${k}" class="${distMode === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${di.length ? distBlock(di, di.length, distMode === 'account' ? '个账户' : '种货币') : `<div class="empty">账户余额都为 0，在总览里点账户填写余额</div>`}</section>`;
-  return h;
+  const ci = distItems('class'), it = itemsTotal();
+  h += `<section class="card"><div class="card-h"><h3>资产分类</h3><button class="more" data-go="classes">管理 ${ic('chev')}</button></div>`;
+  h += ci.length ? `<p class="note" style="margin:-6px 0 12px">单独统计，不计入总资产 · 合计 ${money(it)}${total > 0 ? `，相当于总资产的 ${pct(it / total)}` : ''}</p>` + distBlock(ci, ci.length, '类资产')
+    : `<div class="empty">把各账户里的黄金、股票、债券等单独录入<br>即可在这里查看资产配置</div><div class="btn-row"><button class="btn ghost" data-go="classes">去录入</button></div>`;
+  return h + `</section>`;
 }
 
 /* ---------- 分类 ---------- */
@@ -918,7 +916,7 @@ function settingsSheet() {
       <button class="set-row" id="clearAll"><span class="k" style="color:var(--down)">清空所有数据</span><span class="val">${ic('trash')}</span></button>
       <input type="file" id="impFile" accept=".json,application/json" hidden>
       <p class="note">所有数据仅保存在本机，不上传任何服务器，断网也能正常使用。建议定期导出备份。</p></section>
-    <p class="note" style="text-align:center">资产簿 · v2.2</p>`;
+    <p class="note" style="text-align:center">资产簿 · v2.3</p>`;
     bindClose(sh); const B = sh.body;
     $$('[data-rate]', B).forEach(inp => inp.onchange = () => {
       const v = num(inp.value);
