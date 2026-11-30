@@ -70,6 +70,7 @@ input,select,textarea{font:inherit;color:inherit}
 .seg button{padding:5px 12px;border-radius:9px;font-size:12.5px;color:var(--ink2)}
 .seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .hero .seg{margin:8px auto 0}
+.hero .seg button{padding:5px 11px}
 .card .seg{background:var(--line2)}
 
 /* allocation */
@@ -237,7 +238,7 @@ input,select,textarea{font:inherit;color:inherit}
 /* ================= 基础 ================= */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const KEY = 'zichanbu-data-v1';
+const KEY = 'zichanbu-data-v2';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -245,29 +246,29 @@ const todayStr = () => dstr(new Date());
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return dstr(new Date(y, m - 1, d + n)); };
 const r2 = n => Math.round((+n || 0) * 100) / 100;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => parseFloat(String(v ?? '').replace(/,/g, ''));
 
-const CUR = {
-  CNY: { s: '¥', n: '人民币' }, USD: { s: '$', n: '美元' }, HKD: { s: 'HK$', n: '港币' }, SAR: { s: 'SAR ', n: '沙特里亚尔' },
-  EUR: { s: '€', n: '欧元' }, GBP: { s: '£', n: '英镑' }, SGD: { s: 'S$', n: '新加坡元' }, JPY: { s: 'JP¥', n: '日元' }
-};
-const DEFAULT_RATES = { CNY: 1, USD: 7.10, HKD: 0.912, SAR: 1.893, EUR: 7.80, GBP: 9.20, SGD: 5.45, JPY: 0.047 };
+const CUR = { CNY: { s: '¥', n: '人民币' }, USD: { s: '$', n: '美元' }, HKD: { s: 'HK$', n: '港币' }, SAR: { s: 'SAR ', n: '沙特里亚尔' } };
+const CURS = Object.keys(CUR);
+const DEFAULT_RATES = { CNY: 1, USD: 7.10, HKD: 0.912, SAR: 1.893 };
+const CUR_COLOR = { CNY: '#B8615A', USD: '#4F72A8', HKD: '#2B6A57', SAR: '#6B7F3A' };
 const DEFAULT_CLASSES = [
   { id: 'cash', name: '现金', color: '#5E9C86' },
   { id: 'gold', name: '黄金', color: '#C9A24E' },
   { id: 'stock', name: '股票', color: '#4F72A8' },
   { id: 'hyb', name: '高收益债券', color: '#C77B5C' },
-  { id: 'fip', name: '固收+基金', color: '#8B7DB8' },
-  { id: 'mmf', name: '货币基金', color: '#6FA7B8' }
+  { id: 'fip', name: '固收+基金', color: '#8B7DB8' }
 ];
 const PALETTE = ['#5E9C86', '#C9A24E', '#4F72A8', '#C77B5C', '#8B7DB8', '#6FA7B8', '#B86F8E', '#7E8C5A', '#D19A66', '#5C6B7A', '#3F8A9A', '#A3607F'];
 const ACC_COLORS = ['#2B6A57', '#4F72A8', '#B5813C', '#8B6FB0', '#B8615A', '#3F8A9A', '#6B7F3A', '#A3607F', '#5C6B7A', '#C08A4E'];
 const PRESETS = [['支付宝', 'CNY'], ['微信钱包', 'CNY'], ['老虎证券', 'USD'], ['雪盈证券', 'USD'], ['沙特 SAB', 'SAR'], ['汇丰香港', 'HKD'], ['渣打银行', 'HKD'], ['中银香港', 'HKD'], ['盈透 IBKR', 'USD']];
-const NOTE_TAGS = { in: ['工资', '奖金', '分红', '利息', '理财收益', '报销', '转入'], out: ['消费', '房租', '还款', '转出', '手续费', '买入'], transfer: ['换汇', '入金', '出金', '调仓'] };
+const NOTE_TAGS = ['工资', '理财收益', '父母资助', '转入'];
 const TYPE_NAME = { in: '收入', out: '支出', transfer: '转账', adjust: '余额调整' };
 
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   wallet: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2M6 6V5.5A2.5 2.5 0 0 1 8.5 3H17"/>',
+  pie: '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -283,46 +284,44 @@ const ICONS = {
 };
 const ic = n => `<i class="ic"><svg viewBox="0 0 24 24">${ICONS[n]}</svg></i>`;
 
-/* ================= 数据 ================= */
+/* ================= 数据 =================
+ * accounts：账户余额（原币），总资产 = Σ 账户余额折合 CNY
+ * records ：账户流水（收入/支出/转账/余额调整），用于记账与资产走势
+ * items   ：分类资产（黄金、股票…）单独录入、单独统计，不计入总资产
+ */
 function defaults() {
-  return { v: 1, base: 'CNY', rates: { ...DEFAULT_RATES }, ratesAt: null, hide: false,
-    classes: DEFAULT_CLASSES.map(c => ({ ...c })), accounts: [], holdings: [], records: [] };
-}
-function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return defaults();
-    return normalize(JSON.parse(raw));
-  } catch (e) { return defaults(); }
+  return { v: 2, rates: { ...DEFAULT_RATES }, ratesAt: null, hide: false,
+    classes: DEFAULT_CLASSES.map(c => ({ ...c })), accounts: [], records: [], items: [] };
 }
 function normalize(d) {
-  const def = defaults();
-  const s = Object.assign(def, d || {});
-  s.rates = Object.assign({ ...DEFAULT_RATES }, s.rates || {});
-  ['classes', 'accounts', 'holdings', 'records'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+  const s = Object.assign(defaults(), d || {});
+  const rates = { ...DEFAULT_RATES };
+  CURS.forEach(c => { if (s.rates && +s.rates[c] > 0) rates[c] = +s.rates[c]; });
+  rates.CNY = 1; s.rates = rates;
+  ['classes', 'accounts', 'records', 'items'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
   if (!s.classes.length) s.classes = DEFAULT_CLASSES.map(c => ({ ...c }));
-  if (!CUR[s.base]) s.base = 'CNY';
+  s.accounts.forEach(a => { a.amount = r2(a.amount); if (!CUR[a.cur]) a.cur = 'CNY'; });
+  s.items.forEach(i => { i.amount = r2(i.amount); if (!CUR[i.cur]) i.cur = 'CNY'; });
   return s;
 }
+function load() { try { const raw = localStorage.getItem(KEY); return raw ? normalize(JSON.parse(raw)) : defaults(); } catch (e) { return defaults(); } }
 let S = load();
-function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch (e) { toast('保存失败：存储空间不足'); }
-}
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('保存失败：存储空间不足'); } }
 function commit() { persist(); refreshAll(); }
 
 const acc = id => S.accounts.find(a => a.id === id);
-const hold = id => S.holdings.find(h => h.id === id);
+const item = id => S.items.find(i => i.id === id);
 const cls = id => S.classes.find(c => c.id === id) || { id, name: '未分类', color: '#B5B9B6' };
 const rate = c => S.rates[c] || 1;
-const toBase = (a, c) => (+a || 0) * rate(c) / rate(S.base);
-const accHoldings = id => S.holdings.filter(h => h.accountId === id);
-const accTotal = id => accHoldings(id).reduce((s, h) => s + toBase(h.amount, h.cur), 0);
-const totalBase = () => S.holdings.reduce((s, h) => s + toBase(h.amount, h.cur), 0);
+const toCNY = (a, c) => (+a || 0) * rate(c);
+const accCNY = a => toCNY(a.amount, a.cur);
+const totalCNY = () => S.accounts.reduce((s, a) => s + accCNY(a), 0);
+const classItems = id => S.items.filter(i => i.classId === id);
+const classSum = id => classItems(id).reduce((s, i) => s + toCNY(i.amount, i.cur), 0);
+const itemsTotal = () => S.items.reduce((s, i) => s + toCNY(i.amount, i.cur), 0);
 
-/* 记录生效/撤销 */
 function applyRecord(r, sign = 1) {
-  const a = hold(r.holdingId), b = hold(r.toHoldingId);
+  const a = acc(r.accountId), b = acc(r.toAccountId);
   if (r.type === 'in' || r.type === 'adjust') { if (a) a.amount = r2(a.amount + sign * r.amount); }
   else if (r.type === 'out') { if (a) a.amount = r2(a.amount - sign * r.amount); }
   else if (r.type === 'transfer') {
@@ -330,24 +329,22 @@ function applyRecord(r, sign = 1) {
     if (b) b.amount = r2(b.amount + sign * r.toAmount);
   }
 }
-/* 删除资产后：只保留仍关联到现存资产的记录 */
-function pruneRecords() { S.records = S.records.filter(r => hold(r.holdingId) || (r.toHoldingId && hold(r.toHoldingId))); }
+function pruneRecords() { S.records = S.records.filter(r => acc(r.accountId) || (r.toAccountId && acc(r.toAccountId))); }
 function recEffect(r) {
   if (r.init) return 0; // 初始余额视为一直存在，不计入走势变动
-  const has = id => !!hold(id);
+  const has = id => !!acc(id);
   let e = 0;
-  if ((r.type === 'in' || r.type === 'adjust') && has(r.holdingId)) e += toBase(r.amount, r.cur);
-  if (r.type === 'out' && has(r.holdingId)) e -= toBase(r.amount, r.cur);
+  if ((r.type === 'in' || r.type === 'adjust') && has(r.accountId)) e += toCNY(r.amount, r.cur);
+  if (r.type === 'out' && has(r.accountId)) e -= toCNY(r.amount, r.cur);
   if (r.type === 'transfer') {
-    if (has(r.holdingId)) e -= toBase(r.amount, r.cur);
-    if (has(r.toHoldingId)) e += toBase(r.toAmount, r.toCur);
+    if (has(r.accountId)) e -= toCNY(r.amount, r.cur);
+    if (has(r.toAccountId)) e += toCNY(r.toAmount, r.toCur);
   }
   return e;
 }
-/* 由当前余额 + 流水倒推每日总资产 */
+/* 由当前余额 + 流水倒推每日总资产（CNY） */
 function series(days) {
-  const today = todayStr();
-  const eff = {};
+  const today = todayStr(), eff = {};
   let future = 0, minD = today;
   S.records.forEach(r => {
     const e = recEffect(r); if (!e) return;
@@ -355,22 +352,18 @@ function series(days) {
     eff[r.date] = (eff[r.date] || 0) + e;
     if (r.date < minD) minD = r.date;
   });
-  let start = days ? addDays(today, -(days - 1)) : (minD < today ? addDays(minD, -1) : addDays(today, -29));
+  const start = days ? addDays(today, -(days - 1)) : (minD < today ? addDays(minD, -1) : addDays(today, -29));
   const out = [];
-  let v = totalBase() - future;
+  let v = totalCNY() - future;
   for (let d = today; d >= start; d = addDays(d, -1)) { out.push({ d, v }); v -= (eff[d] || 0); }
   return out.reverse();
 }
-function valueOn(dateStr) {
-  let v = totalBase();
-  S.records.forEach(r => { if (r.date > dateStr) v -= recEffect(r); });
-  return v;
-}
+function valueOn(dateStr) { let v = totalCNY(); S.records.forEach(r => { if (r.date > dateStr) v -= recEffect(r); }); return v; }
 
 /* ================= 格式化 ================= */
 const NF = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const NF0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-function money(n, cur = S.base, opt = {}) {
+function money(n, cur = 'CNY', opt = {}) {
   const sym = CUR[cur] ? CUR[cur].s : cur + ' ';
   if (S.hide && !opt.nomask) return sym + '••••';
   const sign = n < 0 ? '-' : (opt.sign && n > 0 ? '+' : '');
@@ -384,14 +377,11 @@ function wan(n) {
   return s + NF0.format(a);
 }
 const pct = x => (isFinite(x) ? (x * 100).toFixed(1) : '0.0') + '%';
-function fmtDate(s) { const [y, m, d] = s.split('-'); return `${+m}月${+d}日`; }
+function fmtDate(s) { const [, m, d] = s.split('-'); return `${+m}月${+d}日`; }
 function weekday(s) { const [y, m, d] = s.split('-').map(Number); return '周' + '日一二三四五六'[new Date(y, m - 1, d).getDay()]; }
 
 /* ================= UI 工具 ================= */
-function toast(msg) {
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), 2000);
-}
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); }
 function dialog({ title, msg = '', input = null, ok = '确定', cancel = '取消', danger = false }) {
   return new Promise(res => {
     const d = document.createElement('div'); d.className = 'dlg';
@@ -409,14 +399,13 @@ function dialog({ title, msg = '', input = null, ok = '确定', cancel = '取消
     };
   });
 }
-
 /* 底部弹层：支持安卓返回键关闭 */
 const sheets = [];
-function openSheet(render) {
+function openSheet(render, opt = {}) {
   const wrap = document.createElement('div'); wrap.className = 'sheet-wrap';
   wrap.innerHTML = '<div class="sheet-bg"></div><div class="sheet"><div class="grab"></div><div class="sheet-body"></div></div>';
   document.body.appendChild(wrap);
-  const sh = { wrap, body: $('.sheet-body', wrap), render };
+  const sh = { wrap, body: $('.sheet-body', wrap), render, ...opt };
   sheets.push(sh);
   render(sh);
   document.body.classList.add('locked');
@@ -428,136 +417,44 @@ function openSheet(render) {
 function closeSheet() { if (sheets.length) history.back(); }
 window.addEventListener('popstate', () => {
   const depth = (history.state && history.state.sheet) || 0;
-  while (sheets.length > depth) {
-    const sh = sheets.pop();
-    sh.wrap.classList.remove('show'); setTimeout(() => sh.wrap.remove(), 300);
-  }
+  while (sheets.length > depth) { const sh = sheets.pop(); sh.wrap.classList.remove('show'); setTimeout(() => sh.wrap.remove(), 300); }
   if (!sheets.length) document.body.classList.remove('locked');
   refreshAll();
 });
 function sheetHead(title) { return `<div class="sh-h"><h2>${esc(title)}</h2><button class="icon-btn" data-close>${ic('close')}</button></div>`; }
 function bindClose(sh) { $$('[data-close]', sh.body).forEach(b => b.onclick = closeSheet); }
+const curChips = (sel, attr = 'data-c') => CURS.map(c => `<button class="chip ${sel === c ? 'on' : ''}" ${attr}="${c}">${c} <small class="muted">${CUR[c].n}</small></button>`).join('');
 
 /* ================= 视图 ================= */
-let tab = 'home', trendDays = 30, allocMode = 'class', recFilter = 'all';
+let tab = 'home', trendDays = 30, distMode = 'account', recFilter = 'all';
 const view = $('#view');
-
 function refreshAll() { render(); sheets.forEach(s => { if (!s.isForm) s.render(s); }); }
-
 function render() {
-  view.innerHTML = ({ home: vHome, accounts: vAccounts, records: vRecords, settings: vSettings })[tab]();
+  view.innerHTML = ({ home: vHome, accounts: vAccounts, classes: vClasses, records: vRecords })[tab]();
   view.classList.remove('view'); void view.offsetWidth; view.classList.add('view');
-  bindView();
-  renderNav();
+  bindView(); renderNav();
 }
 function renderNav() {
   const t = (k, n, label) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${ic(n)}<span>${label}</span></button>`;
   $('#nav').innerHTML = t('home', 'home', '总览') + t('accounts', 'wallet', '账户') +
-    `<button class="fab" id="fab" aria-label="记一笔">${ic('plus')}</button>` + t('records', 'list', '记录') + t('settings', 'gear', '设置');
+    `<button class="fab" id="fab" aria-label="记一笔">${ic('plus')}</button>` + t('classes', 'pie', '分类') + t('records', 'list', '记录');
   $$('[data-tab]').forEach(b => b.onclick = () => { if (tab !== b.dataset.tab) { tab = b.dataset.tab; render(); scrollTo(0, 0); } });
   $('#fab').onclick = () => { if (!S.accounts.length) { toast('请先添加一个账户'); tab = 'home'; render(); return; } recordSheet(); };
 }
 function topBar(title) {
   const now = new Date();
   return `<div class="top"><div><div class="sub">${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 · ${weekday(todayStr())}</div><h1>${title}</h1></div>
-    <button class="icon-btn" id="eyeBtn" aria-label="隐藏金额">${ic(S.hide ? 'eyeoff' : 'eye')}</button></div>`;
+    <div style="display:flex;gap:10px"><button class="icon-btn" id="eyeBtn" aria-label="隐藏金额">${ic(S.hide ? 'eyeoff' : 'eye')}</button>
+    <button class="icon-btn" id="setBtn" aria-label="设置">${ic('gear')}</button></div></div>`;
 }
 
-/* ---------- 总览 ---------- */
-function vHome() {
-  const total = totalBase();
-  const [intPart, decPart] = NF.format(Math.abs(r2(total))).split('.');
-  const past = valueOn(addDays(todayStr(), -30));
-  const diff = total - past, rate30 = past ? diff / Math.abs(past) : 0;
-  const cls_ = Math.abs(diff) < 0.005 ? 'flat' : diff > 0 ? 'up' : 'down';
-  const totalHtml = S.hide ? `<span class="sym">${CUR[S.base].s}</span>••••••` :
-    `<span class="sym">${total < 0 ? '-' : ''}${CUR[S.base].s}</span>${intPart}<span class="dec">.${decPart}</span>`;
-
-  let h = topBar('资产簿');
-  h += `<section class="hero">
-    <div class="lbl">总资产 <span class="cur">${S.base}</span></div>
-    <div class="total">${totalHtml}</div>
-    <div class="delta">近30天 <span class="pill ${cls_}">${diff >= 0 ? '+' : '-'}${S.hide ? '••' : wan(Math.abs(diff))} · ${pct(Math.abs(rate30))}</span></div>
-    ${trendChart()}
-    <div class="seg" id="trendSeg">${[[30, '1月'], [90, '3月'], [365, '1年'], [0, '全部']].map(([d, l]) => `<button data-d="${d}" class="${trendDays === d ? 'on' : ''}">${l}</button>`).join('')}</div>
-  </section>`;
-
-  if (!S.accounts.length) return h + onboardingCard();
-
-  h += allocCard();
-
-  // 账户概览
-  const accs = S.accounts.map(a => ({ a, v: accTotal(a.id) })).sort((x, y) => y.v - x.v);
-  h += `<section class="card"><div class="card-h"><h3>账户</h3><button class="more" data-go="accounts">全部 ${ic('chev')}</button></div><div class="rows">`;
-  accs.slice(0, 6).forEach(({ a, v }) => {
-    h += `<button class="r" data-acc="${a.id}"><div class="av" style="background:${a.color}">${esc(a.name.slice(0, 1))}</div>
-      <div class="m"><div class="t">${esc(a.name)}</div><div class="s">${accHoldings(a.id).length} 项资产 · ${a.cur}</div></div>
-      <div class="v"><b>${money(v)}</b><span>${total > 0 ? pct(v / total) : ''}</span></div></button>`;
-  });
-  h += `</div></section>`;
-
-  // 最近记录
-  const recent = [...S.records].sort(recSort).slice(0, 5);
-  h += `<section class="card"><div class="card-h"><h3>最近记录</h3><button class="more" data-go="records">全部 ${ic('chev')}</button></div>`;
-  h += recent.length ? `<div class="rows">${recent.map(recRow).join('')}</div>` : `<div class="empty">还没有记录，点下方 ＋ 记一笔</div>`;
-  h += `</section>`;
-  return h;
-}
-function onboardingCard() {
-  return `<section class="card"><div class="card-h"><h3>先添加你的账户</h3></div>
-    <p class="muted" style="margin:0 0 12px;font-size:13px">勾选常用账户一键添加，也可以稍后在「账户」页自定义。</p>
-    <div class="chips" id="presetChips">${PRESETS.map(([n, c], i) => `<button class="chip on" data-i="${i}">${esc(n)} <small class="muted">${c}</small></button>`).join('')}</div>
-    <div class="btn-row" style="margin-top:16px"><button class="btn" id="addPresets">添加所选账户</button></div>
-    <div class="btn-row"><button class="btn ghost" id="addCustomAcc">自定义账户</button></div></section>`;
-}
-function trendChart() {
-  const pts = series(trendDays);
-  const hasData = S.records.some(r => r.date <= todayStr() && r.date >= pts[0].d && recEffect(r));
-  if (!S.holdings.length) return `<div class="chart-empty">添加资产后，这里会显示资产走势</div>`;
-  const vals = pts.map(p => p.v);
-  let min = Math.min(...vals), max = Math.max(...vals);
-  if (max - min < 1e-6) { const pad = Math.max(Math.abs(max) * 0.05, 1); min -= pad; max += pad; }
-  else { const span = max - min; min -= span * 0.35; max += span * 0.12; }
-  const W = 340, H = 104, n = pts.length;
-  const x = i => n === 1 ? W / 2 : i / (n - 1) * W;
-  const y = v => 8 + (1 - (v - min) / (max - min)) * (H - 16);
-  let line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
-  const area = `${line}L${W},${H}L0,${H}Z`;
-  const lx = x(n - 1), ly = y(vals[n - 1]);
-  return `<div class="chart" id="chart" data-n="${n}">
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-      <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B6A57" stop-opacity=".22"/><stop offset="1" stop-color="#2B6A57" stop-opacity="0"/></linearGradient></defs>
-      <path d="${area}" fill="url(#ga)"/>
-      <path d="${line}" fill="none" stroke="#2B6A57" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
-      <line id="cx" x1="0" x2="0" y1="0" y2="${H}" stroke="#2B6A57" stroke-opacity=".35" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" style="display:none"/>
-    </svg>
-    <div class="tip" id="ctip" style="display:none"></div>
-  </div>${hasData ? '' : ''}`;
-}
-function bindChart() {
-  const el = $('#chart'); if (!el) return;
-  const pts = series(trendDays), n = pts.length, tip = $('#ctip'), line = $('#cx');
-  const show = e => {
-    const rect = el.getBoundingClientRect();
-    const px = Math.min(Math.max((e.touches ? e.touches[0].clientX : e.clientX) - rect.left, 0), rect.width);
-    const i = n === 1 ? 0 : Math.round(px / rect.width * (n - 1));
-    const p = pts[i]; const xx = n === 1 ? 170 : i / (n - 1) * 340;
-    line.setAttribute('x1', xx); line.setAttribute('x2', xx); line.style.display = '';
-    tip.style.display = ''; tip.style.left = Math.min(Math.max(px, 50), rect.width - 50) + 'px';
-    tip.textContent = `${fmtDate(p.d)}  ${money(p.v)}`;
-  };
-  const hide = () => { tip.style.display = 'none'; line.style.display = 'none'; };
-  el.addEventListener('pointerdown', show); el.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') show(e); });
-  el.addEventListener('pointerup', () => setTimeout(hide, 1200)); el.addEventListener('pointerleave', hide);
-}
-function allocItems(mode) {
+/* ---------- 图表 ---------- */
+function distItems(mode) {
+  if (mode === 'class') return S.classes.map(c => ({ name: c.name, color: c.color, v: classSum(c.id) })).filter(o => Math.abs(o.v) > 0.004).sort((a, b) => b.v - a.v);
   const m = new Map();
-  S.holdings.forEach(h => {
-    const v = toBase(h.amount, h.cur);
-    let k, name, color;
-    if (mode === 'class') { const c = cls(h.classId); k = c.id; name = c.name; color = c.color; }
-    else if (mode === 'account') { const a = acc(h.accountId); k = h.accountId; name = a ? a.name : '—'; color = a ? a.color : '#aaa'; }
-    else { k = h.cur; name = h.cur + ' ' + (CUR[h.cur] ? CUR[h.cur].n : ''); color = { CNY: '#B8615A', USD: '#4F72A8', HKD: '#2B6A57', SAR: '#6B7F3A', EUR: '#8B6FB0', GBP: '#A3607F', SGD: '#3F8A9A', JPY: '#C08A4E' }[h.cur] || '#888'; }
+  S.accounts.forEach(a => {
+    const v = accCNY(a);
+    const [k, name, color] = mode === 'account' ? [a.id, a.name, a.color] : [a.cur, a.cur + ' ' + CUR[a.cur].n, CUR_COLOR[a.cur]];
     const o = m.get(k) || { name, color, v: 0 }; o.v += v; m.set(k, o);
   });
   return [...m.values()].filter(o => Math.abs(o.v) > 0.004).sort((a, b) => b.v - a.v);
@@ -569,42 +466,129 @@ function donutSvg(items) {
   const gap = pos.length > 1 ? 2 : 0;
   return `<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#F3F1EC" stroke-width="15"/>` + pos.map(it => {
     const len = Math.max(it.v / tot * C - gap, 0.5);
-    const s = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${it.color}" stroke-width="15" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}" stroke-linecap="butt"/>`;
+    const s = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${it.color}" stroke-width="15" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}"/>`;
     off += it.v / tot * C; return s;
   }).join('') + `</svg>`;
 }
-function allocCard() {
-  const items = allocItems(allocMode);
-  const tot = items.filter(i => i.v > 0).reduce((s, i) => s + i.v, 0);
-  const title = { class: '资产配置', account: '账户分布', currency: '币种分布' }[allocMode];
-  return `<section class="card"><div class="card-h"><h3>${title}</h3>
-    <div class="seg" id="allocSeg">${[['class', '类别'], ['account', '账户'], ['currency', '币种']].map(([k, l]) => `<button data-m="${k}" class="${allocMode === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    ${items.length ? `<div class="alloc"><div class="donut">${donutSvg(items)}<div class="c"><b>${items.length}</b><span>${allocMode === 'class' ? '类资产' : allocMode === 'account' ? '个账户' : '种货币'}</span></div></div>
-      <div class="legend">${items.slice(0, 6).map(i => `<div class="row"><i class="dot" style="background:${i.color}"></i><span class="nm">${esc(i.name)}</span><span class="pc">${tot > 0 ? pct(Math.max(i.v, 0) / tot) : '-'}</span></div>`).join('')}
-      ${items.length > 6 ? `<div class="row muted" style="font-size:12px">另有 ${items.length - 6} 项</div>` : ''}</div></div>
-      <div class="alloc-list">${items.map(i => `<div class="it"><span class="nm">${esc(i.name)}</span><span class="bar"><i style="width:${tot > 0 ? Math.max(Math.max(i.v, 0) / tot * 100, 1) : 0}%;background:${i.color}"></i></span><span class="v">${money(i.v)}</span></div>`).join('')}</div>`
-      : `<div class="empty">还没有资产，去账户里添加吧</div>`}</section>`;
+/* base：百分比分母（默认为各项合计） */
+function distBlock(items, center, unit, base) {
+  const tot = base || items.filter(i => i.v > 0).reduce((s, i) => s + i.v, 0);
+  return `<div class="alloc"><div class="donut">${donutSvg(items)}<div class="c"><b>${center}</b><span>${unit}</span></div></div>
+    <div class="legend">${items.slice(0, 6).map(i => `<div class="row"><i class="dot" style="background:${i.color}"></i><span class="nm">${esc(i.name)}</span><span class="pc">${tot > 0 ? pct(Math.max(i.v, 0) / tot) : '-'}</span></div>`).join('')}
+    ${items.length > 6 ? `<div class="row muted" style="font-size:12px">另有 ${items.length - 6} 项</div>` : ''}</div></div>
+    <div class="alloc-list">${items.map(i => `<div class="it"><span class="nm">${esc(i.name)}</span><span class="bar"><i style="width:${tot > 0 ? Math.min(Math.max(Math.max(i.v, 0) / tot * 100, 1), 100) : 0}%;background:${i.color}"></i></span><span class="v">${money(i.v)}</span></div>`).join('')}</div>`;
+}
+function trendChart() {
+  if (!S.accounts.length) return `<div class="chart-empty">添加账户后，这里会显示资产走势</div>`;
+  const pts = series(trendDays), vals = pts.map(p => p.v);
+  let min = Math.min(...vals), max = Math.max(...vals);
+  if (max - min < 1e-6) { const p = Math.max(Math.abs(max) * 0.05, 1); min -= p; max += p; }
+  else { const span = max - min; min -= span * 0.35; max += span * 0.12; }
+  const W = 340, H = 104, n = pts.length;
+  const x = i => n === 1 ? W / 2 : i / (n - 1) * W;
+  const y = v => 8 + (1 - (v - min) / (max - min)) * (H - 16);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+  return `<div class="chart" id="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B6A57" stop-opacity=".22"/><stop offset="1" stop-color="#2B6A57" stop-opacity="0"/></linearGradient></defs>
+      <path d="${line}L${W},${H}L0,${H}Z" fill="url(#ga)"/>
+      <path d="${line}" fill="none" stroke="#2B6A57" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+      <line id="cx" x1="0" x2="0" y1="0" y2="${H}" stroke="#2B6A57" stroke-opacity=".35" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" style="display:none"/>
+    </svg><div class="tip" id="ctip" style="display:none"></div></div>`;
+}
+function bindChart() {
+  const el = $('#chart'); if (!el) return;
+  const pts = series(trendDays), n = pts.length, tip = $('#ctip'), line = $('#cx');
+  const show = e => {
+    const rect = el.getBoundingClientRect();
+    const px = Math.min(Math.max(e.clientX - rect.left, 0), rect.width);
+    const i = n === 1 ? 0 : Math.round(px / rect.width * (n - 1));
+    const xx = n === 1 ? 170 : i / (n - 1) * 340;
+    line.setAttribute('x1', xx); line.setAttribute('x2', xx); line.style.display = '';
+    tip.style.display = ''; tip.style.left = Math.min(Math.max(px, 55), rect.width - 55) + 'px';
+    tip.textContent = `${fmtDate(pts[i].d)}  ${money(pts[i].v)}`;
+  };
+  const hide = () => { tip.style.display = 'none'; line.style.display = 'none'; };
+  el.addEventListener('pointerdown', show); el.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') show(e); });
+  el.addEventListener('pointerup', () => setTimeout(hide, 1200)); el.addEventListener('pointerleave', hide);
+}
+
+/* ---------- 总览 ---------- */
+function vHome() {
+  const total = totalCNY();
+  const [intPart, decPart] = NF.format(Math.abs(r2(total))).split('.');
+  const past = valueOn(addDays(todayStr(), -30));
+  const diff = total - past, rate30 = past ? diff / Math.abs(past) : 0;
+  const dc = Math.abs(diff) < 0.005 ? 'flat' : diff > 0 ? 'up' : 'down';
+  const totalHtml = S.hide ? `<span class="sym">¥</span>••••••` : `<span class="sym">${total < 0 ? '-' : ''}¥</span>${intPart}<span class="dec">.${decPart}</span>`;
+  let h = topBar('资产簿');
+  h += `<section class="hero"><div class="lbl">总资产 <span class="cur">CNY</span></div>
+    <div class="total">${totalHtml}</div>
+    <div class="delta">近30天 <span class="pill ${dc}">${diff >= 0 ? '+' : '-'}${wan(Math.abs(diff))} · ${pct(Math.abs(rate30))}</span></div>
+    ${trendChart()}
+    <div class="seg" id="trendSeg">${[[30, '1月'], [90, '3月'], [180, '6月'], [365, '1年'], [0, '全部']].map(([d, l]) => `<button data-d="${d}" class="${trendDays === d ? 'on' : ''}">${l}</button>`).join('')}</div></section>`;
+  if (!S.accounts.length) return h + onboardingCard();
+
+  const di = distItems(distMode);
+  h += `<section class="card"><div class="card-h"><h3>${distMode === 'account' ? '账户分布' : '币种分布'}</h3>
+    <div class="seg" id="distSeg">${[['account', '账户'], ['currency', '币种']].map(([k, l]) => `<button data-m="${k}" class="${distMode === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    ${di.length ? distBlock(di, di.length, distMode === 'account' ? '个账户' : '种货币') : `<div class="empty">账户余额都为 0，点账户填写余额</div>`}</section>`;
+
+  const ci = distItems('class'), it = itemsTotal();
+  h += `<section class="card"><div class="card-h"><h3>资产分类</h3><button class="more" data-go="classes">管理 ${ic('chev')}</button></div>`;
+  h += ci.length ? `<p class="note" style="margin:-6px 0 12px">单独统计，不计入总资产 · 合计 ${money(it)}${total > 0 ? `，相当于总资产的 ${pct(it / total)}` : ''}</p>` + distBlock(ci, ci.length, '类资产')
+    : `<div class="empty">把各账户里的黄金、股票、债券等单独录入<br>即可在这里查看资产配置</div><div class="btn-row"><button class="btn ghost" data-go="classes">去录入</button></div>`;
+  h += `</section>`;
+
+  const recent = [...S.records].sort(recSort).slice(0, 5);
+  h += `<section class="card"><div class="card-h"><h3>最近记录</h3><button class="more" data-go="records">全部 ${ic('chev')}</button></div>`;
+  h += recent.length ? `<div class="rows">${recent.map(recRow).join('')}</div>` : `<div class="empty">还没有记录，点下方 ＋ 记一笔</div>`;
+  return h + `</section>`;
+}
+function onboardingCard() {
+  return `<section class="card"><div class="card-h"><h3>先添加你的账户</h3></div>
+    <p class="muted" style="margin:0 0 12px;font-size:13px">勾选常用账户一键添加，之后点账户填写余额。也可以自定义账户。</p>
+    <div class="chips" id="presetChips">${PRESETS.map(([n, c], i) => `<button class="chip on" data-i="${i}">${esc(n)} <small class="muted">${c}</small></button>`).join('')}</div>
+    <div class="btn-row" style="margin-top:16px"><button class="btn" id="addPresets">添加所选账户</button></div>
+    <div class="btn-row"><button class="btn ghost" id="addCustomAcc">自定义账户</button></div></section>`;
 }
 
 /* ---------- 账户 ---------- */
+function accRow(a, total) {
+  const v = accCNY(a);
+  return `<button class="r" data-acc="${a.id}"><div class="av" style="background:${a.color}">${esc(a.name.slice(0, 1))}</div>
+    <div class="m"><div class="t">${esc(a.name)}</div><div class="s">${a.cur} · 占 ${total > 0 ? pct(v / total) : '0%'}</div></div>
+    <div class="v"><b>${money(a.amount, a.cur)}</b>${a.cur !== 'CNY' ? `<span>≈ ${money(v)}</span>` : ''}</div></button>`;
+}
 function vAccounts() {
   let h = topBar('账户');
-  const total = totalBase();
-  h += `<div class="sum-box"><div style="flex:1"><div class="s">${S.accounts.length} 个账户 · ${S.holdings.length} 项资产</div><div class="v">${money(total)}</div></div>
+  const total = totalCNY();
+  h += `<div class="sum-box"><div style="flex:1"><div class="s">${S.accounts.length} 个账户 · 总资产（CNY）</div><div class="v">${money(total)}</div></div>
     <button class="btn ghost" style="width:auto;height:42px;padding:0 16px;font-size:14px" id="newAcc">${ic('plus')}账户</button></div>`;
   if (!S.accounts.length) return h + onboardingCard();
-  S.accounts.forEach(a => {
-    const hs = accHoldings(a.id), v = accTotal(a.id);
-    h += `<section class="acc"><button class="acc-h" data-acc="${a.id}"><div class="av" style="background:${a.color}">${esc(a.name.slice(0, 1))}</div>
-      <div class="m"><div class="t">${esc(a.name)}</div><div class="s">${a.cur} · ${total > 0 ? pct(v / total) : '0%'}</div></div>
-      <div class="v"><b>${money(v)}</b><span>${hs.length} 项</span></div></button>`;
-    hs.forEach(x => {
-      const c = cls(x.classId);
-      h += `<button class="hold" data-hold="${x.id}"><i class="dot" style="background:${c.color}"></i>
-        <span class="nm">${esc(x.name || c.name)}${x.name && x.name !== c.name ? `<small>${esc(c.name)}</small>` : ''}</span>
-        <span class="v">${money(x.amount, x.cur)}${x.cur !== S.base ? `<small>≈ ${money(toBase(x.amount, x.cur))}</small>` : ''}</span></button>`;
+  h += `<section class="card" style="padding:4px 16px"><div class="rows">${S.accounts.map(a => accRow(a, total)).join('')}</div></section>
+    <p class="note" style="text-align:center">点账户可修改余额、记账或转账</p>`;
+  return h;
+}
+
+/* ---------- 分类 ---------- */
+function vClasses() {
+  let h = topBar('分类');
+  const it = itemsTotal(), total = totalCNY(), ci = distItems('class');
+  h += `<div class="sum-box"><div style="flex:1;min-width:0"><div class="s">分类合计（CNY）</div><div class="v">${money(it)}</div>
+    <div class="s">${total > 0 ? `相当于总资产的 ${pct(it / total)}` : '单独统计，不计入总资产'}</div></div>
+    <button class="btn ghost" style="width:auto;height:42px;padding:0 16px;font-size:14px" id="addClass">${ic('plus')}类别</button></div>`;
+  h += `<p class="note" style="margin:-2px 4px 12px">把散在各账户里的黄金、股票、债券等单独录入一遍，用于查看资产配置；不影响总资产。</p>`;
+  if (ci.length) h += `<section class="card">${distBlock(ci, ci.length, '类资产')}</section>`;
+  S.classes.forEach(c => {
+    const its = classItems(c.id), v = classSum(c.id);
+    h += `<section class="acc"><button class="acc-h" data-cls="${c.id}"><div class="av sm" style="background:${c.color}">${esc(c.name.slice(0, 1))}</div>
+      <div class="m"><div class="t">${esc(c.name)}</div><div class="s">${its.length} 项${it > 0 && v > 0 ? ' · 占分类 ' + pct(v / it) : ''}</div></div>
+      <div class="v"><b>${money(v)}</b></div></button>`;
+    its.forEach(i => {
+      h += `<button class="hold" data-item="${i.id}"><i class="dot" style="background:${c.color}"></i><span class="nm">${esc(i.name || c.name)}</span>
+        <span class="v">${money(i.amount, i.cur)}${i.cur !== 'CNY' ? `<small>≈ ${money(toCNY(i.amount, i.cur))}</small>` : ''}</span></button>`;
     });
-    h += `<button class="add-hold" data-addhold="${a.id}">${ic('plus')}添加资产项</button></section>`;
+    h += `<button class="add-hold" data-additem="${c.id}">${ic('plus')}添加${esc(c.name)}</button></section>`;
   });
   return h;
 }
@@ -612,18 +596,16 @@ function vAccounts() {
 /* ---------- 记录 ---------- */
 const recSort = (a, b) => (b.date.localeCompare(a.date)) || ((b.createdAt || 0) - (a.createdAt || 0));
 function recRow(r) {
-  const a = hold(r.holdingId), b = hold(r.toHoldingId);
-  const hn = x => x ? `${(acc(x.accountId) || {}).name || ''}·${x.name || cls(x.classId).name}` : '已删除';
-  let sub = `${fmtDate(r.date)} · ${r.type === 'transfer' ? hn(a) + ' → ' + hn(b) : hn(a)}`;
-  let amt, ccls = '';
-  if (r.type === 'in') { amt = money(r.amount, r.cur, { sign: true }); ccls = 'amt-in'; }
-  else if (r.type === 'out') { amt = money(-r.amount, r.cur); ccls = 'amt-out'; }
-  else if (r.type === 'adjust') { amt = money(r.amount, r.cur, { sign: true }); ccls = r.amount >= 0 ? 'amt-in' : 'amt-out'; }
+  const an = id => (acc(id) || { name: '已删除' }).name;
+  const sub = `${fmtDate(r.date)} · ${r.type === 'transfer' ? an(r.accountId) + ' → ' + an(r.toAccountId) : an(r.accountId)}`;
+  let amt, cc = '';
+  if (r.type === 'in') { amt = money(r.amount, r.cur, { sign: true }); cc = 'amt-in'; }
+  else if (r.type === 'out') { amt = money(-r.amount, r.cur); cc = 'amt-out'; }
+  else if (r.type === 'adjust') { amt = money(r.amount, r.cur, { sign: true }); cc = r.amount >= 0 ? 'amt-in' : 'amt-out'; }
   else amt = money(r.amount, r.cur);
-  const title = r.note || TYPE_NAME[r.type];
   return `<button class="r" data-rec="${r.id}"><div class="rec-ic ${r.type}">${ic(r.type)}</div>
-    <div class="m"><div class="t">${esc(title)}${r.note ? `<span class="tag">${TYPE_NAME[r.type]}</span>` : ''}</div><div class="s">${esc(sub)}</div></div>
-    <div class="v"><b class="${ccls}">${amt}</b>${r.type === 'transfer' && r.toCur !== r.cur ? `<span>→ ${money(r.toAmount, r.toCur)}</span>` : ''}</div></button>`;
+    <div class="m"><div class="t">${esc(r.note || TYPE_NAME[r.type])}${r.note ? `<span class="tag">${TYPE_NAME[r.type]}</span>` : ''}</div><div class="s">${esc(sub)}</div></div>
+    <div class="v"><b class="${cc}">${amt}</b>${r.type === 'transfer' && r.toCur !== r.cur ? `<span>→ ${money(r.toAmount, r.toCur)}</span>` : ''}</div></button>`;
 }
 function vRecords() {
   let h = topBar('记录');
@@ -633,9 +615,8 @@ function vRecords() {
   const groups = {};
   list.forEach(r => { const k = r.date.slice(0, 7); (groups[k] = groups[k] || []).push(r); });
   Object.keys(groups).sort().reverse().forEach(k => {
-    const rs = groups[k];
-    let inc = 0, exp = 0;
-    rs.forEach(r => { if (r.type === 'in') inc += toBase(r.amount, r.cur); if (r.type === 'out') exp += toBase(r.amount, r.cur); });
+    const rs = groups[k]; let inc = 0, exp = 0;
+    rs.forEach(r => { if (r.type === 'in') inc += toCNY(r.amount, r.cur); if (r.type === 'out') exp += toCNY(r.amount, r.cur); });
     const [y, m] = k.split('-');
     h += `<div class="month"><b>${y}年${+m}月</b><span class="num">收入 ${wan(inc)} · 支出 ${wan(exp)}</span></div>
       <section class="card" style="padding:4px 16px"><div class="rows">${rs.map(recRow).join('')}</div></section>`;
@@ -643,344 +624,204 @@ function vRecords() {
   return h;
 }
 
-/* ---------- 设置 ---------- */
-function vSettings() {
-  let h = topBar('设置');
-  h += `<section class="card"><div class="card-h"><h3>计价货币</h3></div>
-    <div class="chips" id="baseChips">${Object.keys(CUR).map(c => `<button class="chip ${S.base === c ? 'on' : ''}" data-c="${c}">${c} ${CUR[c].n}</button>`).join('')}</div>
-    <p class="note">总资产与统计图按该货币折算展示，不影响各账户的原币金额。</p></section>`;
-
-  h += `<section class="card"><div class="card-h"><h3>汇率</h3><button class="more" id="fetchRates">${ic('refresh')} 联网更新</button></div>
-    ${Object.keys(CUR).filter(c => c !== 'CNY').map(c => `<div class="set-row"><span class="k">1 ${c}<small>${CUR[c].n}</small></span>
-      <span class="val"><input class="rate-in" inputmode="decimal" data-rate="${c}" value="${S.rates[c]}"> CNY</span></div>`).join('')}
-    <p class="note">${S.ratesAt ? '上次联网更新：' + S.ratesAt + '。' : ''}汇率可手动修改；离线时使用最近一次保存的汇率。</p></section>`;
-
-  h += `<section class="card"><div class="card-h"><h3>资产类别</h3><button class="more" id="addClass">${ic('plus')} 新增</button></div>
-    ${S.classes.map(c => { const n = S.holdings.filter(x => x.classId === c.id).length; return `<button class="set-row" data-cls="${c.id}"><span class="k" style="display:flex;align-items:center;gap:10px"><i class="dot" style="width:10px;height:10px;border-radius:3px;background:${c.color};display:inline-block"></i>${esc(c.name)}</span><span class="val">${n} 项 ${ic('chev')}</span></button>`; }).join('')}
-  </section>`;
-
-  h += `<section class="card"><div class="card-h"><h3>数据</h3></div>
-    <button class="set-row" id="expXlsx"><span class="k">导出 Excel<small>资产汇总、资产明细、全部流水、汇率（.xlsx）</small></span><span class="val">${ic('down')}</span></button>
-    <button class="set-row" id="shareXlsx"><span class="k">分享 Excel<small>发送到微信、邮件、网盘等</small></span><span class="val">${ic('share')}</span></button>
-    <button class="set-row" id="expJson"><span class="k">备份数据<small>导出完整备份文件（.json），可用于恢复</small></span><span class="val">${ic('down')}</span></button>
-    <button class="set-row" id="impJson"><span class="k">从备份恢复<small>导入 .json 备份，将覆盖当前数据</small></span><span class="val">${ic('up')}</span></button>
-    <button class="set-row" id="clearAll"><span class="k" style="color:var(--down)">清空所有数据</span><span class="val">${ic('trash')}</span></button>
-    <input type="file" id="impFile" accept=".json,application/json" hidden>
-    <p class="note">所有数据仅保存在本机浏览器中，不上传任何服务器，断网也能正常使用。建议定期导出备份。</p></section>`;
-  h += `<p class="note" style="text-align:center;margin:18px 0 0">资产簿 · v1.0</p>`;
-  return h;
-}
-
 /* ---------- 绑定 ---------- */
 function bindView() {
-  const eye = $('#eyeBtn'); if (eye) eye.onclick = () => { S.hide = !S.hide; persist(); render(); };
+  $('#eyeBtn').onclick = () => { S.hide = !S.hide; persist(); render(); };
+  $('#setBtn').onclick = settingsSheet;
   $$('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; render(); scrollTo(0, 0); });
   $$('[data-acc]').forEach(b => b.onclick = () => accountSheet(b.dataset.acc));
-  $$('[data-hold]').forEach(b => b.onclick = () => holdingSheet({ id: b.dataset.hold }));
-  $$('[data-addhold]').forEach(b => b.onclick = () => holdingSheet({ accountId: b.dataset.addhold }));
   $$('[data-rec]').forEach(b => b.onclick = () => recordSheet({ id: b.dataset.rec }));
+  $$('[data-cls]').forEach(b => b.onclick = () => classSheet(b.dataset.cls));
+  $$('[data-item]').forEach(b => b.onclick = () => itemSheet({ id: b.dataset.item }));
+  $$('[data-additem]').forEach(b => b.onclick = () => itemSheet({ classId: b.dataset.additem }));
+  $$('[data-f]').forEach(b => b.onclick = () => { recFilter = b.dataset.f; render(); });
   const ts = $('#trendSeg'); if (ts) ts.onclick = e => { const b = e.target.closest('[data-d]'); if (b) { trendDays = +b.dataset.d; render(); } };
-  const as = $('#allocSeg'); if (as) as.onclick = e => { const b = e.target.closest('[data-m]'); if (b) { allocMode = b.dataset.m; render(); } };
+  const ds = $('#distSeg'); if (ds) ds.onclick = e => { const b = e.target.closest('[data-m]'); if (b) { distMode = b.dataset.m; render(); } };
   bindChart();
-
-  // onboarding
   const pc = $('#presetChips');
   if (pc) {
     pc.onclick = e => { const b = e.target.closest('.chip'); if (b) b.classList.toggle('on'); };
     $('#addPresets').onclick = () => {
       const sel = $$('.chip.on', pc).map(b => PRESETS[+b.dataset.i]);
       if (!sel.length) return toast('请至少选择一个');
-      sel.forEach(([name, cur]) => S.accounts.push({ id: uid(), name, cur, color: ACC_COLORS[S.accounts.length % ACC_COLORS.length], createdAt: Date.now() }));
-      commit(); toast(`已添加 ${sel.length} 个账户`);
-      tab = 'accounts'; render();
+      sel.forEach(([name, cur]) => S.accounts.push({ id: uid(), name, cur, amount: 0, color: ACC_COLORS[S.accounts.length % ACC_COLORS.length], createdAt: Date.now() }));
+      persist(); toast(`已添加 ${sel.length} 个账户，点账户填写余额`); tab = 'accounts'; render();
     };
     $('#addCustomAcc').onclick = () => accountFormSheet();
   }
   const na = $('#newAcc'); if (na) na.onclick = () => accountFormSheet();
-
-  // records filters
-  $$('[data-f]').forEach(b => b.onclick = () => { recFilter = b.dataset.f; render(); });
-
-  // settings
-  const bc = $('#baseChips'); if (bc) bc.onclick = e => { const b = e.target.closest('[data-c]'); if (b) { S.base = b.dataset.c; commit(); } };
-  $$('[data-rate]').forEach(inp => inp.onchange = () => {
-    const v = parseFloat(inp.value);
-    if (!(v > 0)) { inp.value = S.rates[inp.dataset.rate]; return toast('请输入有效汇率'); }
-    S.rates[inp.dataset.rate] = v; persist(); toast('汇率已更新');
-  });
-  const fr = $('#fetchRates'); if (fr) fr.onclick = fetchRates;
-  const ac = $('#addClass'); if (ac) ac.onclick = async () => { const c = await newClass(); if (c) render(); };
-  $$('[data-cls]').forEach(b => b.onclick = () => classSheet(b.dataset.cls));
-  const ex = $('#expXlsx'); if (ex) ex.onclick = () => exportXlsx(false);
-  const sx = $('#shareXlsx'); if (sx) sx.onclick = () => exportXlsx(true);
-  const ej = $('#expJson'); if (ej) ej.onclick = exportJson;
-  const ij = $('#impJson'); if (ij) ij.onclick = () => $('#impFile').click();
-  const f = $('#impFile'); if (f) f.onchange = importJson;
-  const ca = $('#clearAll'); if (ca) ca.onclick = async () => {
-    if (!(await dialog({ title: '清空所有数据？', msg: '账户、资产与记录将被永久删除，无法恢复。建议先导出备份。', ok: '清空', danger: true }))) return;
-    S = defaults(); commit(); toast('已清空');
-  };
+  const ac = $('#addClass'); if (ac) ac.onclick = async () => { if (await newClass()) render(); };
 }
 
-/* ================= 弹层：账户详情 ================= */
+/* ================= 弹层：账户 ================= */
 function accountSheet(id) {
-  const det = openSheet(sh => {
+  openSheet(sh => {
     const a = acc(id);
     if (!a) { sh.body.innerHTML = sheetHead('账户') + '<div class="empty">账户已删除</div>'; bindClose(sh); return; }
-    const hs = accHoldings(id), v = accTotal(id), total = totalBase();
-    const raw = hs.filter(h => h.cur === a.cur).reduce((s, h) => s + h.amount, 0);
-    const recs = S.records.filter(r => hs.some(h => h.id === r.holdingId || h.id === r.toHoldingId)).sort(recSort);
+    const total = totalCNY(), v = accCNY(a);
+    const recs = S.records.filter(r => r.accountId === id || r.toAccountId === id).sort(recSort);
     let h = sheetHead(a.name);
-    h += `<div class="sum-box"><div class="av" style="background:${a.color}">${esc(a.name.slice(0, 1))}</div><div style="flex:1;min-width:0"><div class="v">${money(v)}</div>
-      <div class="s">占总资产 ${total > 0 ? pct(v / total) : '0%'}${a.cur !== S.base && hs.every(h => h.cur === a.cur) ? ` · ${money(raw, a.cur)}` : ''}</div></div>
-      <button class="icon-btn" id="editAcc" style="box-shadow:none;background:var(--bg)">${ic('edit')}</button></div>`;
-    h += `<div class="field" style="padding:2px 16px">${hs.length ? hs.map(x => {
-      const c = cls(x.classId);
-      return `<button class="hold" style="border-top:0;border-bottom:1px solid var(--line2)" data-h="${x.id}"><i class="dot" style="background:${c.color}"></i>
-        <span class="nm">${esc(x.name || c.name)}<small>${esc(c.name)} · ${x.cur}</small></span>
-        <span class="v">${money(x.amount, x.cur)}${x.cur !== S.base ? `<small>≈ ${money(toBase(x.amount, x.cur))}</small>` : ''}</span></button>`;
-    }).join('') : '<div class="empty" style="padding:18px">还没有资产项</div>'}
-      <button class="add-hold" style="border-top:0" id="addH">${ic('plus')}添加资产项（现金、黄金、股票…）</button></div>`;
-    h += `<div class="btn-row"><button class="btn" id="recHere">${ic('plus')}在此账户记一笔</button></div>`;
-    if (recs.length) h += `<div class="month" style="margin-top:16px"><b>相关记录</b><span>${recs.length} 条</span></div><section class="card" style="padding:4px 16px">${recs.slice(0, 30).map(recRow).join('')}</section>`;
+    h += `<div class="sum-box"><div class="av" style="background:${a.color}">${esc(a.name.slice(0, 1))}</div>
+      <div style="flex:1;min-width:0"><div class="v">${money(a.amount, a.cur)}</div>
+      <div class="s">${a.cur !== 'CNY' ? `≈ ${money(v)} · ` : ''}占总资产 ${total > 0 ? pct(v / total) : '0%'}</div></div>
+      <button class="icon-btn" id="editAcc" style="box-shadow:none;background:var(--bg)">${ic('edit')}</button></div>
+      <div class="btn-row"><button class="btn" id="setBal">${ic('edit')}修改余额</button></div>
+      <div class="btn-row"><button class="btn ghost" id="recIn">${ic('plus')}记一笔</button><button class="btn ghost" id="recTr">${ic('transfer')}转账</button></div>`;
+    if (recs.length) h += `<div class="month" style="margin-top:16px"><b>相关记录</b><span>${recs.length} 条</span></div><section class="card" style="padding:4px 16px">${recs.slice(0, 50).map(recRow).join('')}</section>`;
     sh.body.innerHTML = h; bindClose(sh);
     $('#editAcc', sh.body).onclick = () => accountFormSheet(id);
-    $('#addH', sh.body).onclick = () => holdingSheet({ accountId: id });
-    $('#recHere', sh.body).onclick = () => recordSheet({ accountId: id });
-    $$('[data-h]', sh.body).forEach(b => b.onclick = () => holdingSheet({ id: b.dataset.h }));
+    $('#setBal', sh.body).onclick = () => balanceSheet(id);
+    $('#recIn', sh.body).onclick = () => recordSheet({ accountId: id });
+    $('#recTr', sh.body).onclick = () => recordSheet({ accountId: id, type: 'transfer' });
     $$('[data-rec]', sh.body).forEach(b => b.onclick = () => recordSheet({ id: b.dataset.rec }));
-  });
-  det.isAccDetail = true;
+  }, { isAccDetail: true });
 }
-
-/* ================= 弹层：账户表单 ================= */
+function balanceSheet(id) {
+  const a = acc(id);
+  const f = { amount: String(a.amount), date: todayStr(), note: '' };
+  openSheet(sh => {
+    sh.body.innerHTML = sheetHead(`修改余额 · ${a.name}`) + `<div class="field">
+      <div class="amount-big"><span>${CUR[a.cur].s.trim()}</span><input id="bAmt" inputmode="decimal" value="${esc(f.amount)}"></div>
+      <div class="fr"><label>日期</label><input type="date" id="bDate" value="${f.date}"></div>
+      <div class="fr"><label>备注</label><input id="bNote" placeholder="选填，如 月末对账" value="${esc(f.note)}" maxlength="30"></div></div>
+      <p class="note" style="margin:-4px 4px 10px">直接填写当前实际余额，差额会记为一条「余额调整」。</p>
+      <div class="btn-row"><button class="btn" id="bSave">保存</button></div>`;
+    bindClose(sh); const B = sh.body;
+    const amt = $('#bAmt', B); amt.oninput = () => f.amount = amt.value; setTimeout(() => { amt.focus(); amt.select(); }, 320);
+    $('#bDate', B).onchange = e => f.date = e.target.value || todayStr();
+    $('#bNote', B).oninput = e => f.note = e.target.value;
+    $('#bSave', B).onclick = () => {
+      const v = r2(num(f.amount)); if (isNaN(num(f.amount))) return toast('请输入金额');
+      const delta = r2(v - a.amount);
+      if (delta) {
+        const isInit = !S.records.some(r => r.accountId === id || r.toAccountId === id) && f.date === todayStr();
+        const r = { id: uid(), type: 'adjust', date: f.date, accountId: id, cur: a.cur, amount: delta, note: f.note.trim() || (isInit ? '初始余额' : ''), createdAt: Date.now() };
+        if (isInit) r.init = true;
+        S.records.push(r); applyRecord(r);
+      }
+      persist(); toast('余额已更新'); closeSheet();
+    };
+  }, { isForm: true });
+}
 function accountFormSheet(id) {
   const a = id ? acc(id) : null;
-  const f = a ? { name: a.name, cur: a.cur, color: a.color } : { name: '', cur: 'CNY', color: ACC_COLORS[S.accounts.length % ACC_COLORS.length] };
-  const sh = openSheet(sh => {
+  const f = a ? { name: a.name, cur: a.cur, color: a.color, amount: '' } : { name: '', cur: 'CNY', color: ACC_COLORS[S.accounts.length % ACC_COLORS.length], amount: '' };
+  openSheet(sh => {
     let h = sheetHead(a ? '编辑账户' : '新建账户');
     if (!a) h += `<div class="field"><div class="fblock"><label>常用账户</label><div class="chips" id="pre">${PRESETS.map(([n, c]) => `<button class="chip ${f.name === n ? 'on' : ''}" data-n="${esc(n)}" data-c="${c}">${esc(n)}</button>`).join('')}</div></div></div>`;
     h += `<div class="field"><div class="fr"><label>名称</label><input id="an" placeholder="如：招商银行" value="${esc(f.name)}" maxlength="20"></div>
-      <div class="fblock"><label>主要币种</label><div class="chips" id="ac">${Object.keys(CUR).map(c => `<button class="chip ${f.cur === c ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div></div>
+      <div class="fblock"><label>币种${a && S.records.some(r => r.accountId === id || r.toAccountId === id) ? '（已有记录，不可修改）' : ''}</label><div class="chips" id="ac">${curChips(f.cur)}</div></div>
+      ${a ? '' : `<div class="fr"><label>当前余额</label><input id="aAmt" inputmode="decimal" placeholder="0.00" value="${esc(f.amount)}"></div>`}
       <div class="fblock"><label>颜色</label><div class="colors" id="acol">${ACC_COLORS.map(c => `<button style="background:${c}" class="${f.color === c ? 'on' : ''}" data-c="${c}"></button>`).join('')}</div></div></div>
       <div class="btn-row"><button class="btn" id="saveAcc">保存</button></div>
       ${a ? `<div class="btn-row"><button class="btn danger" id="delAcc">${ic('trash')}删除账户</button></div>` : ''}`;
-    sh.body.innerHTML = h; bindClose(sh);
-    const nm = $('#an', sh.body); nm.oninput = () => f.name = nm.value;
-    const pre = $('#pre', sh.body); if (pre) pre.onclick = e => { const b = e.target.closest('[data-n]'); if (b) { f.name = b.dataset.n; f.cur = b.dataset.c; sh.render(sh); } };
-    $('#ac', sh.body).onclick = e => { const b = e.target.closest('[data-c]'); if (b) { f.cur = b.dataset.c; sh.render(sh); } };
-    $('#acol', sh.body).onclick = e => { const b = e.target.closest('[data-c]'); if (b) { f.color = b.dataset.c; sh.render(sh); } };
-    $('#saveAcc', sh.body).onclick = () => {
+    sh.body.innerHTML = h; bindClose(sh); const B = sh.body;
+    const locked = a && S.records.some(r => r.accountId === id || r.toAccountId === id);
+    $('#an', B).oninput = e => f.name = e.target.value;
+    const am = $('#aAmt', B); if (am) am.oninput = () => f.amount = am.value;
+    const pre = $('#pre', B); if (pre) pre.onclick = e => { const b = e.target.closest('[data-n]'); if (b) { f.name = b.dataset.n; f.cur = b.dataset.c; sh.render(sh); } };
+    $('#ac', B).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; if (locked) return toast('已有记录的账户不能改币种'); f.cur = b.dataset.c; sh.render(sh); };
+    $('#acol', B).onclick = e => { const b = e.target.closest('[data-c]'); if (b) { f.color = b.dataset.c; sh.render(sh); } };
+    $('#saveAcc', B).onclick = () => {
       const name = f.name.trim(); if (!name) return toast('请填写账户名称');
-      if (a) Object.assign(a, { name, cur: f.cur, color: f.color });
-      else S.accounts.push({ id: uid(), name, cur: f.cur, color: f.color, createdAt: Date.now() });
-      persist(); toast('已保存'); closeSheet();
-    };
-    const del = $('#delAcc', sh.body);
-    if (del) del.onclick = async () => {
-      const n = accHoldings(id).length;
-      if (!(await dialog({ title: `删除「${a.name}」？`, msg: n ? `该账户下 ${n} 项资产及其相关记录将一并删除。` : '删除后无法恢复。', ok: '删除', danger: true }))) return;
-      const hids = new Set(accHoldings(id).map(h => h.id));
-      S.holdings = S.holdings.filter(h => !hids.has(h.id));
-      pruneRecords();
-      S.accounts = S.accounts.filter(x => x.id !== id);
-      persist(); toast('已删除');
-      // 关闭表单与账户详情两层
-      if (sheets.length >= 2 && sheets[sheets.length - 2].isAccDetail) history.go(-2); else closeSheet();
-    };
-  });
-  sh.isForm = true;
-}
-
-/* ================= 弹层：资产项 ================= */
-async function newClass() {
-  const name = await dialog({ title: '新增资产类别', msg: '例如：美债、REITs、加密货币、房产、保险', input: '', ok: '添加' });
-  if (!name) return null;
-  if (S.classes.some(c => c.name === name)) { toast('类别已存在'); return S.classes.find(c => c.name === name); }
-  const used = new Set(S.classes.map(c => c.color));
-  const c = { id: uid(), name, color: PALETTE.find(p => !used.has(p)) || PALETTE[S.classes.length % PALETTE.length] };
-  S.classes.push(c); persist(); return c;
-}
-function holdingSheet({ id, accountId }) {
-  const x = id ? hold(id) : null;
-  const a = acc(x ? x.accountId : accountId);
-  if (!a) return;
-  const f = x ? { classId: x.classId, name: x.name, cur: x.cur, amount: String(x.amount), date: todayStr(), note: '' }
-              : { classId: 'cash', name: '', cur: a.cur, amount: '', date: todayStr(), note: '' };
-  const sh = openSheet(sh => {
-    let h = sheetHead(x ? '编辑资产项' : `添加资产 · ${a.name}`);
-    h += `<div class="field"><div class="amount-big"><span>${CUR[f.cur].s.trim()}</span><input id="hAmt" inputmode="decimal" placeholder="0.00" value="${esc(f.amount)}"></div>
-      <div class="fblock"><label>资产类别</label><div class="chips" id="hc">${S.classes.map(c => `<button class="chip ${f.classId === c.id ? 'on' : ''}" data-c="${c.id}"><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</button>`).join('')}<button class="chip add" id="hcAdd">＋ 自定义</button></div></div>
-      <div class="fr"><label>名称</label><input id="hName" placeholder="选填，如 腾讯控股" value="${esc(f.name)}" maxlength="24"></div>
-      ${x ? `<div class="fr"><label>币种</label><input value="${f.cur} ${CUR[f.cur].n}" disabled></div>`
-          : `<div class="fblock"><label>币种</label><div class="chips" id="hcur">${Object.keys(CUR).map(c => `<button class="chip ${f.cur === c ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div></div>`}
-      ${x ? `<div class="fr"><label>调整日期</label><input type="date" id="hDate" value="${f.date}"></div>
-             <div class="fr"><label>备注</label><input id="hNote" placeholder="如：月末市值更新" value="${esc(f.note)}" maxlength="30"></div>` : ''}
-    </div>
-    ${x ? `<p class="note" style="margin:-4px 4px 10px">修改余额会自动生成一条「余额调整」记录，用于资产走势统计。</p>` : ''}
-    <div class="btn-row"><button class="btn" id="hSave">保存</button></div>
-    ${x ? `<div class="btn-row"><button class="btn ghost" id="hRec">${ic('plus')}记一笔收支</button><button class="btn danger" id="hDel">${ic('trash')}删除</button></div>` : ''}`;
-    sh.body.innerHTML = h; bindClose(sh);
-    const amt = $('#hAmt', sh.body); amt.oninput = () => f.amount = amt.value;
-    const nm = $('#hName', sh.body); nm.oninput = () => f.name = nm.value;
-    const dt = $('#hDate', sh.body); if (dt) dt.onchange = () => f.date = dt.value || todayStr();
-    const nt = $('#hNote', sh.body); if (nt) nt.oninput = () => f.note = nt.value;
-    $('#hc', sh.body).onclick = async e => {
-      if (e.target.closest('#hcAdd')) { const c = await newClass(); if (c) { f.classId = c.id; sh.render(sh); } return; }
-      const b = e.target.closest('[data-c]'); if (b) { f.classId = b.dataset.c; sh.render(sh); }
-    };
-    const hc = $('#hcur', sh.body); if (hc) hc.onclick = e => { const b = e.target.closest('[data-c]'); if (b) { f.cur = b.dataset.c; sh.render(sh); } };
-    if (!x) setTimeout(() => amt.focus(), 320);
-    $('#hSave', sh.body).onclick = () => {
-      const v = r2(parseFloat(String(f.amount).replace(/,/g, '')) || 0);
-      const name = f.name.trim();
-      if (x) {
-        x.classId = f.classId; x.name = name;
-        const delta = r2(v - x.amount);
-        if (delta) {
-          const r = { id: uid(), type: 'adjust', date: f.date || todayStr(), holdingId: x.id, cur: x.cur, amount: delta, note: f.note.trim() || '', createdAt: Date.now() };
-          S.records.push(r); applyRecord(r);
-        }
-      } else {
-        const nh = { id: uid(), accountId: a.id, classId: f.classId, name, cur: f.cur, amount: 0, createdAt: Date.now() };
-        S.holdings.push(nh);
-        if (v) { const r = { id: uid(), type: 'adjust', date: todayStr(), holdingId: nh.id, cur: nh.cur, amount: v, note: '初始余额', init: true, createdAt: Date.now() }; S.records.push(r); applyRecord(r); }
+      if (a) Object.assign(a, { name, cur: locked ? a.cur : f.cur, color: f.color });
+      else {
+        const na = { id: uid(), name, cur: f.cur, color: f.color, amount: 0, createdAt: Date.now() };
+        S.accounts.push(na);
+        const v = r2(num(f.amount) || 0);
+        if (v) { const r = { id: uid(), type: 'adjust', date: todayStr(), accountId: na.id, cur: na.cur, amount: v, note: '初始余额', init: true, createdAt: Date.now() }; S.records.push(r); applyRecord(r); }
       }
       persist(); toast('已保存'); closeSheet();
     };
-    const del = $('#hDel', sh.body);
+    const del = $('#delAcc', B);
     if (del) del.onclick = async () => {
-      if (!(await dialog({ title: '删除这项资产？', msg: '相关的收支记录也会一并删除。', ok: '删除', danger: true }))) return;
-      S.holdings = S.holdings.filter(h => h.id !== x.id);
-      pruneRecords();
-      persist(); toast('已删除'); closeSheet();
+      if (!(await dialog({ title: `删除「${a.name}」？`, msg: '该账户的余额和只涉及它的记录会一并删除，无法恢复。', ok: '删除', danger: true }))) return;
+      S.accounts = S.accounts.filter(x => x.id !== id); pruneRecords();
+      persist(); toast('已删除');
+      if (sheets.length >= 2 && sheets[sheets.length - 2].isAccDetail) history.go(-2); else closeSheet();
     };
-    const hr = $('#hRec', sh.body); if (hr) hr.onclick = () => recordSheet({ accountId: x.accountId, holdingId: x.id });
-  });
-  sh.isForm = true;
+  }, { isForm: true });
 }
 
-/* ================= 弹层：记一笔 ================= */
+/* ================= 弹层：记一笔 / 转账 ================= */
 function recordSheet(opt = {}) {
   const old = opt.id ? S.records.find(r => r.id === opt.id) : null;
   if (opt.id && !old) return;
   if (old && old.type === 'adjust') return adjustRecordSheet(old);
-  const firstAcc = opt.accountId || (S.accounts[0] && S.accounts[0].id);
-  const f = old ? {
-    type: old.type, date: old.date, amount: String(old.amount), note: old.note || '',
-    accountId: (hold(old.holdingId) || {}).accountId, holdingId: old.holdingId,
-    toAccountId: (hold(old.toHoldingId) || {}).accountId, toHoldingId: old.toHoldingId, toAmount: old.toAmount != null ? String(old.toAmount) : '', toManual: true,
-    nc: { classId: 'cash', name: '', cur: 'CNY' }, tnc: { classId: 'cash', name: '', cur: 'CNY' }
-  } : {
-    type: 'in', date: todayStr(), amount: '', note: '', accountId: firstAcc, holdingId: opt.holdingId || null,
-    toAccountId: null, toHoldingId: null, toAmount: '', toManual: false,
-    nc: { classId: 'cash', name: '', cur: (acc(firstAcc) || {}).cur || 'CNY' }, tnc: { classId: 'cash', name: '', cur: 'CNY' }
-  };
-  const autoPick = (accId, cur) => { const hs = accHoldings(accId); const c = hs.find(h => h.classId === 'cash' && (!cur || h.cur === cur)) || hs.find(h => h.classId === 'cash') || (hs.length === 1 ? hs[0] : null); return c ? c.id : '__new'; };
-  if (!old && f.accountId && !f.holdingId) f.holdingId = autoPick(f.accountId);
-
-  const curOf = (hid, nc) => hid === '__new' ? nc.cur : (hold(hid) || {}).cur || 'CNY';
+  const first = opt.accountId || S.accounts[0].id;
+  const f = old ? { type: old.type, date: old.date, amount: String(old.amount), note: old.note || '', accountId: old.accountId, toAccountId: old.toAccountId || null, toAmount: old.toAmount != null ? String(old.toAmount) : '', toManual: true }
+                : { type: opt.type || 'in', date: todayStr(), amount: '', note: '', accountId: first, toAccountId: null, toAmount: '', toManual: false };
+  const curOf = id => (acc(id) || {}).cur || 'CNY';
   const calcTo = () => {
-    if (f.toManual || f.type !== 'transfer') return;
-    const v = parseFloat(f.amount) || 0, fc = curOf(f.holdingId, f.nc), tc = curOf(f.toHoldingId, f.tnc);
-    f.toAmount = v ? String(r2(v * rate(fc) / rate(tc))) : '';
+    if (f.type !== 'transfer' || f.toManual) return;
+    const v = num(f.amount) || 0;
+    f.toAmount = v ? String(r2(v * rate(curOf(f.accountId)) / rate(curOf(f.toAccountId)))) : '';
   };
-
-  const holdPicker = (accId, hid, key) => {
-    const hs = accHoldings(accId);
-    return `<div class="chips" data-hp="${key}">${hs.map(x => `<button class="chip ${hid === x.id ? 'on' : ''}" data-h="${x.id}"><i class="dot" style="background:${cls(x.classId).color}"></i>${esc(x.name || cls(x.classId).name)} <small class="muted">${x.cur}</small></button>`).join('')}<button class="chip add ${hid === '__new' ? 'on' : ''}" data-h="__new">＋ 新资产项</button></div>`;
-  };
-  const newHoldFields = (nc, key) => `<div class="fblock"><label>新资产项类别</label><div class="chips" data-nc="${key}">${S.classes.map(c => `<button class="chip ${nc.classId === c.id ? 'on' : ''}" data-c="${c.id}"><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</button>`).join('')}</div></div>
-    <div class="fblock"><label>币种</label><div class="chips" data-ncur="${key}">${Object.keys(CUR).map(c => `<button class="chip ${nc.cur === c ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div></div>
-    <div class="fr"><label>名称</label><input data-nn="${key}" placeholder="${esc(cls(nc.classId).name)}" value="${esc(nc.name)}" maxlength="24"></div>`;
-
-  const sh = openSheet(sh => {
+  const accChips = (sel, attr, excl) => S.accounts.filter(a => a.id !== excl).map(a => `<button class="chip ${sel === a.id ? 'on' : ''}" ${attr}="${a.id}">${esc(a.name)} <small class="muted">${a.cur}</small></button>`).join('');
+  openSheet(sh => {
     calcTo();
-    const fc = curOf(f.holdingId, f.nc), tc = curOf(f.toHoldingId, f.tnc);
-    let h = sheetHead(old ? '编辑记录' : '记一笔');
+    const fc = curOf(f.accountId), tc = curOf(f.toAccountId), cross = f.type === 'transfer' && f.toAccountId && fc !== tc;
+    let h = sheetHead(old ? '编辑记录' : f.type === 'transfer' ? '账户间转账' : '记一笔');
     h += `<div class="type-seg" id="tseg">${['in', 'out', 'transfer'].map(t => `<button class="${t} ${f.type === t ? 'on' : ''}" data-t="${t}">${TYPE_NAME[t]}</button>`).join('')}</div>`;
     h += `<div class="field"><div class="amount-big"><span>${CUR[fc].s.trim()}</span><input id="rAmt" inputmode="decimal" placeholder="0.00" value="${esc(f.amount)}"></div>
       <div class="fr"><label>日期</label><input type="date" id="rDate" value="${f.date}"></div>
-      <div class="fblock"><label>${f.type === 'transfer' ? '转出账户' : f.type === 'in' ? '存入账户' : '支出账户'}</label><div class="chips" data-ap="from">${S.accounts.map(a => `<button class="chip ${f.accountId === a.id ? 'on' : ''}" data-a="${a.id}">${esc(a.name)}</button>`).join('')}</div></div>
-      ${f.accountId ? `<div class="fblock"><label>资产项</label>${holdPicker(f.accountId, f.holdingId, 'from')}</div>` : ''}
-      ${f.holdingId === '__new' ? newHoldFields(f.nc, 'from') : ''}
-    </div>`;
+      <div class="fblock"><label>${f.type === 'transfer' ? '从哪个账户转出' : f.type === 'in' ? '存入账户' : '支出账户'}</label><div class="chips" id="fromA">${accChips(f.accountId, 'data-a')}</div></div></div>`;
     if (f.type === 'transfer') {
-      h += `<div class="field"><div class="fblock"><label>转入账户</label><div class="chips" data-ap="to">${S.accounts.map(a => `<button class="chip ${f.toAccountId === a.id ? 'on' : ''}" data-a="${a.id}">${esc(a.name)}</button>`).join('')}</div></div>
-        ${f.toAccountId ? `<div class="fblock"><label>资产项</label>${holdPicker(f.toAccountId, f.toHoldingId, 'to')}</div>` : ''}
-        ${f.toHoldingId === '__new' ? newHoldFields(f.tnc, 'to') : ''}
-        ${f.toHoldingId ? `<div class="fr"><label>到账金额</label><input id="rTo" inputmode="decimal" placeholder="0.00" value="${esc(f.toAmount)}"><span class="muted">${tc}</span></div>` : ''}
-      </div>`;
+      h += `<div class="field"><div class="fblock"><label>转入到哪个账户</label><div class="chips" id="toA">${accChips(f.toAccountId, 'data-a', f.accountId)}</div></div>
+        ${cross ? `<div class="fr"><label>到账金额</label><input id="rTo" inputmode="decimal" placeholder="0.00" value="${esc(f.toAmount)}"><span class="muted">${tc}</span></div>
+        <p class="note" style="margin:0 0 10px">${fc} → ${tc} 已按设置里的汇率自动换算，可按实际到账金额修改。</p>` : ''}</div>`;
     }
-    h += `<div class="field"><div class="fr"><label>备注</label><input id="rNote" placeholder="如：11月工资" value="${esc(f.note)}" maxlength="30"></div>
-      <div class="fblock"><div class="chips" id="ntags">${NOTE_TAGS[f.type].map(t => `<button class="chip ${f.note === t ? 'on' : ''}" data-n="${t}">${t}</button>`).join('')}</div></div></div>
+    h += `<div class="field"><div class="fr"><label>备注</label><input id="rNote" placeholder="选填，可自己输入" value="${esc(f.note)}" maxlength="30"></div>
+      <div class="fblock"><div class="chips" id="ntags">${NOTE_TAGS.map(t => `<button class="chip ${f.note === t ? 'on' : ''}" data-n="${t}">${t}</button>`).join('')}</div></div></div>
       <div class="btn-row"><button class="btn" id="rSave">保存</button></div>
       ${old ? `<div class="btn-row"><button class="btn danger" id="rDel">${ic('trash')}删除记录</button></div>` : ''}`;
-    sh.body.innerHTML = h; bindClose(sh);
-    const B = sh.body;
-    const amt = $('#rAmt', B); amt.oninput = () => { f.amount = amt.value; if (f.type === 'transfer' && !f.toManual) { calcTo(); const t = $('#rTo', B); if (t) t.value = f.toAmount; } };
+    sh.body.innerHTML = h; bindClose(sh); const B = sh.body;
+    const amt = $('#rAmt', B);
+    amt.oninput = () => { f.amount = amt.value; if (!f.toManual) { calcTo(); const t = $('#rTo', B); if (t) t.value = f.toAmount; } };
     $('#rDate', B).onchange = e => f.date = e.target.value || todayStr();
     const note = $('#rNote', B); note.oninput = () => f.note = note.value;
     const to = $('#rTo', B); if (to) to.oninput = () => { f.toAmount = to.value; f.toManual = true; };
-    $('#tseg', B).onclick = e => { const b = e.target.closest('[data-t]'); if (b) { f.type = b.dataset.t; if (NOTE_TAGS.in.concat(NOTE_TAGS.out, NOTE_TAGS.transfer).includes(f.note)) f.note = ''; sh.render(sh); } };
+    $('#tseg', B).onclick = e => { const b = e.target.closest('[data-t]'); if (b) { f.type = b.dataset.t; sh.render(sh); } };
     $('#ntags', B).onclick = e => { const b = e.target.closest('[data-n]'); if (b) { f.note = f.note === b.dataset.n ? '' : b.dataset.n; sh.render(sh); } };
-    $$('[data-ap]', B).forEach(el => el.onclick = e => {
-      const b = e.target.closest('[data-a]'); if (!b) return;
-      if (el.dataset.ap === 'from') { f.accountId = b.dataset.a; f.holdingId = autoPick(f.accountId); f.nc.cur = acc(f.accountId).cur; }
-      else { f.toAccountId = b.dataset.a; f.toHoldingId = autoPick(f.toAccountId, curOf(f.holdingId, f.nc)); f.tnc.cur = acc(f.toAccountId).cur; f.toManual = false; }
-      sh.render(sh);
-    });
-    $$('[data-hp]', B).forEach(el => el.onclick = e => {
-      const b = e.target.closest('[data-h]'); if (!b) return;
-      if (el.dataset.hp === 'from') f.holdingId = b.dataset.h; else { f.toHoldingId = b.dataset.h; f.toManual = false; }
-      sh.render(sh);
-    });
-    $$('[data-nc]', B).forEach(el => el.onclick = e => { const b = e.target.closest('[data-c]'); if (b) { (el.dataset.nc === 'from' ? f.nc : f.tnc).classId = b.dataset.c; sh.render(sh); } });
-    $$('[data-ncur]', B).forEach(el => el.onclick = e => { const b = e.target.closest('[data-c]'); if (b) { (el.dataset.ncur === 'from' ? f.nc : f.tnc).cur = b.dataset.c; f.toManual = false; sh.render(sh); } });
-    $$('[data-nn]', B).forEach(inp => inp.oninput = () => { (inp.dataset.nn === 'from' ? f.nc : f.tnc).name = inp.value; });
-    if (!old) setTimeout(() => { if (document.activeElement !== amt && !f.amount) amt.focus(); }, 320);
-
+    $('#fromA', B).onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; f.accountId = b.dataset.a; if (f.toAccountId === f.accountId) f.toAccountId = null; f.toManual = false; sh.render(sh); };
+    const ta = $('#toA', B); if (ta) ta.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; f.toAccountId = b.dataset.a; f.toManual = false; sh.render(sh); };
+    if (!old) setTimeout(() => { if (!f.amount && document.activeElement !== amt) amt.focus(); }, 320);
     $('#rSave', B).onclick = () => {
-      const v = r2(parseFloat(String(f.amount).replace(/,/g, '')));
+      const v = r2(num(f.amount));
       if (!(v > 0)) return toast('请输入金额');
-      if (!f.accountId || !f.holdingId) return toast('请选择账户与资产项');
+      if (!acc(f.accountId)) return toast('请选择账户');
+      let toAmt = null;
       if (f.type === 'transfer') {
-        if (!f.toAccountId || !f.toHoldingId) return toast('请选择转入账户');
-        if (f.toHoldingId === f.holdingId) return toast('转出与转入不能相同');
-        if (!(r2(parseFloat(f.toAmount)) > 0)) return toast('请输入到账金额');
+        if (!acc(f.toAccountId)) return toast('请选择转入账户');
+        toAmt = curOf(f.accountId) === curOf(f.toAccountId) ? v : r2(num(f.toAmount));
+        if (!(toAmt > 0)) return toast('请输入到账金额');
       }
-      const mk = (accId, nc) => { const nh = { id: uid(), accountId: accId, classId: nc.classId, name: nc.name.trim(), cur: nc.cur, amount: 0, createdAt: Date.now() }; S.holdings.push(nh); return nh.id; };
       if (old) applyRecord(old, -1);
-      const hid = f.holdingId === '__new' ? mk(f.accountId, f.nc) : f.holdingId;
-      let thid = null;
-      if (f.type === 'transfer') thid = f.toHoldingId === '__new' ? mk(f.toAccountId, f.tnc) : f.toHoldingId;
       const r = old || { id: uid(), createdAt: Date.now() };
-      Object.assign(r, { type: f.type, date: f.date || todayStr(), holdingId: hid, cur: hold(hid).cur, amount: v, note: f.note.trim() });
-      if (f.type === 'transfer') Object.assign(r, { toHoldingId: thid, toCur: hold(thid).cur, toAmount: r2(parseFloat(f.toAmount)) });
-      else { delete r.toHoldingId; delete r.toCur; delete r.toAmount; }
+      Object.assign(r, { type: f.type, date: f.date || todayStr(), accountId: f.accountId, cur: curOf(f.accountId), amount: v, note: f.note.trim() });
+      if (f.type === 'transfer') Object.assign(r, { toAccountId: f.toAccountId, toCur: curOf(f.toAccountId), toAmount: toAmt });
+      else { delete r.toAccountId; delete r.toCur; delete r.toAmount; }
       if (!old) S.records.push(r);
       applyRecord(r);
       persist(); toast(old ? '已更新' : '已记录'); closeSheet();
     };
     const del = $('#rDel', B);
     if (del) del.onclick = async () => {
-      if (!(await dialog({ title: '删除这条记录？', msg: '对应资产余额会同步回退。', ok: '删除', danger: true }))) return;
+      if (!(await dialog({ title: '删除这条记录？', msg: '对应账户余额会同步回退。', ok: '删除', danger: true }))) return;
       applyRecord(old, -1); S.records = S.records.filter(r => r.id !== old.id);
       persist(); toast('已删除'); closeSheet();
     };
-  });
-  sh.isForm = true;
+  }, { isForm: true });
 }
 function adjustRecordSheet(r) {
   const f = { amount: String(r.amount), date: r.date, note: r.note || '' };
-  const x = hold(r.holdingId);
-  const sh = openSheet(sh => {
+  openSheet(sh => {
     sh.body.innerHTML = sheetHead('余额调整') + `<div class="field">
-      <div class="fr"><label>资产项</label><input disabled value="${esc(x ? ((acc(x.accountId) || {}).name + ' · ' + (x.name || cls(x.classId).name)) : '已删除')}"></div>
+      <div class="fr"><label>账户</label><input disabled value="${esc((acc(r.accountId) || { name: '已删除' }).name)}"></div>
       <div class="fr"><label>变动金额</label><input id="aAmt" inputmode="decimal" value="${esc(f.amount)}"><span class="muted">${r.cur}</span></div>
       <div class="fr"><label>日期</label><input type="date" id="aDate" value="${f.date}"></div>
-      <div class="fr"><label>备注</label><input id="aNote" value="${esc(f.note)}" maxlength="30" placeholder="如：市值更新"></div></div>
-      <p class="note" style="margin:-4px 4px 10px">变动金额可为负数。修改或删除会同步更新该资产余额。</p>
+      <div class="fr"><label>备注</label><input id="aNote" value="${esc(f.note)}" maxlength="30" placeholder="选填"></div></div>
+      <p class="note" style="margin:-4px 4px 10px">变动金额可为负数。修改或删除会同步更新账户余额。</p>
       <div class="btn-row"><button class="btn" id="aSave">保存</button></div>
       <div class="btn-row"><button class="btn danger" id="aDel">${ic('trash')}删除记录</button></div>`;
     bindClose(sh); const B = sh.body;
@@ -988,39 +829,115 @@ function adjustRecordSheet(r) {
     $('#aDate', B).onchange = e => f.date = e.target.value || todayStr();
     $('#aNote', B).oninput = e => f.note = e.target.value;
     $('#aSave', B).onclick = () => {
-      const v = r2(parseFloat(f.amount)); if (!v) return toast('请输入非零金额');
-      applyRecord(r, -1); Object.assign(r, { amount: v, date: f.date, note: f.note.trim() }); applyRecord(r);
+      const v = r2(num(f.amount)); if (!v) return toast('请输入非零金额');
+      applyRecord(r, -1); Object.assign(r, { amount: v, date: f.date, note: f.note.trim() }); if (f.date !== todayStr() || r.note !== '初始余额') delete r.init; applyRecord(r);
       persist(); toast('已更新'); closeSheet();
     };
     $('#aDel', B).onclick = async () => {
-      if (!(await dialog({ title: '删除这条调整记录？', msg: '对应资产余额会同步回退。', ok: '删除', danger: true }))) return;
+      if (!(await dialog({ title: '删除这条调整记录？', msg: '对应账户余额会同步回退。', ok: '删除', danger: true }))) return;
       applyRecord(r, -1); S.records = S.records.filter(y => y.id !== r.id); persist(); toast('已删除'); closeSheet();
     };
-  });
-  sh.isForm = true;
+  }, { isForm: true });
 }
 
-/* ================= 弹层：资产类别 ================= */
+/* ================= 弹层：分类资产 ================= */
+async function newClass() {
+  const name = await dialog({ title: '新增资产类别', msg: '例如：美债、REITs、加密货币、房产、保险', input: '', ok: '添加' });
+  if (!name) return null;
+  if (S.classes.some(c => c.name === name)) { toast('类别已存在'); return null; }
+  const used = new Set(S.classes.map(c => c.color));
+  const c = { id: uid(), name, color: PALETTE.find(p => !used.has(p)) || PALETTE[S.classes.length % PALETTE.length] };
+  S.classes.push(c); persist(); return c;
+}
+function itemSheet({ id, classId }) {
+  const x = id ? item(id) : null;
+  const f = x ? { classId: x.classId, name: x.name, cur: x.cur, amount: String(x.amount) } : { classId, name: '', cur: 'CNY', amount: '' };
+  openSheet(sh => {
+    const c = cls(f.classId);
+    sh.body.innerHTML = sheetHead(x ? '编辑分类资产' : `添加 · ${c.name}`) + `<div class="field">
+      <div class="amount-big"><span>${CUR[f.cur].s.trim()}</span><input id="iAmt" inputmode="decimal" placeholder="0.00" value="${esc(f.amount)}"></div>
+      <div class="fblock"><label>类别</label><div class="chips" id="ic">${S.classes.map(k => `<button class="chip ${f.classId === k.id ? 'on' : ''}" data-c="${k.id}"><i class="dot" style="background:${k.color}"></i>${esc(k.name)}</button>`).join('')}<button class="chip add" id="icAdd">＋ 自定义</button></div></div>
+      <div class="fr"><label>名称</label><input id="iName" placeholder="选填，如 腾讯控股、老虎里的黄金" value="${esc(f.name)}" maxlength="24"></div>
+      <div class="fblock"><label>币种</label><div class="chips" id="icur">${curChips(f.cur)}</div></div></div>
+      <p class="note" style="margin:-4px 4px 10px">分类资产单独统计，不计入总资产。</p>
+      <div class="btn-row"><button class="btn" id="iSave">保存</button></div>
+      ${x ? `<div class="btn-row"><button class="btn danger" id="iDel">${ic('trash')}删除</button></div>` : ''}`;
+    bindClose(sh); const B = sh.body;
+    const amt = $('#iAmt', B); amt.oninput = () => f.amount = amt.value;
+    $('#iName', B).oninput = e => f.name = e.target.value;
+    $('#ic', B).onclick = async e => {
+      if (e.target.closest('#icAdd')) { const k = await newClass(); if (k) { f.classId = k.id; sh.render(sh); } return; }
+      const b = e.target.closest('[data-c]'); if (b) { f.classId = b.dataset.c; sh.render(sh); }
+    };
+    $('#icur', B).onclick = e => { const b = e.target.closest('[data-c]'); if (b) { f.cur = b.dataset.c; sh.render(sh); } };
+    if (!x) setTimeout(() => { if (!f.amount && document.activeElement !== amt) amt.focus(); }, 320);
+    $('#iSave', B).onclick = () => {
+      const v = r2(num(f.amount)); if (isNaN(num(f.amount))) return toast('请输入金额');
+      const data = { classId: f.classId, name: f.name.trim(), cur: f.cur, amount: v, updatedAt: todayStr() };
+      if (x) Object.assign(x, data); else S.items.push({ id: uid(), ...data });
+      persist(); toast('已保存'); closeSheet();
+    };
+    const del = $('#iDel', B);
+    if (del) del.onclick = async () => {
+      if (!(await dialog({ title: '删除这项？', ok: '删除', danger: true }))) return;
+      S.items = S.items.filter(i => i.id !== x.id); persist(); toast('已删除'); closeSheet();
+    };
+  }, { isForm: true });
+}
 function classSheet(id) {
   const c = S.classes.find(x => x.id === id); if (!c) return;
   const f = { name: c.name, color: c.color };
-  const sh = openSheet(sh => {
-    const n = S.holdings.filter(x => x.classId === id).length;
+  openSheet(sh => {
+    const n = classItems(id).length;
     sh.body.innerHTML = sheetHead('资产类别') + `<div class="field"><div class="fr"><label>名称</label><input id="cn" value="${esc(f.name)}" maxlength="16"></div>
       <div class="fblock"><label>颜色</label><div class="colors" id="cc">${PALETTE.map(p => `<button style="background:${p}" class="${f.color === p ? 'on' : ''}" data-c="${p}"></button>`).join('')}</div></div></div>
       <div class="btn-row"><button class="btn" id="cSave">保存</button></div>
-      <div class="btn-row"><button class="btn danger" id="cDel">${ic('trash')}删除类别${n ? `（${n} 项资产在用）` : ''}</button></div>`;
+      <div class="btn-row"><button class="btn danger" id="cDel">${ic('trash')}删除类别${n ? `及其中 ${n} 项` : ''}</button></div>`;
     bindClose(sh); const B = sh.body;
     $('#cn', B).oninput = e => f.name = e.target.value;
     $('#cc', B).onclick = e => { const b = e.target.closest('[data-c]'); if (b) { f.color = b.dataset.c; sh.render(sh); } };
     $('#cSave', B).onclick = () => { if (!f.name.trim()) return toast('请填写名称'); c.name = f.name.trim(); c.color = f.color; persist(); toast('已保存'); closeSheet(); };
     $('#cDel', B).onclick = async () => {
-      if (n) return toast('该类别下还有资产，请先修改这些资产的类别');
-      if (!(await dialog({ title: `删除「${c.name}」？`, ok: '删除', danger: true }))) return;
-      S.classes = S.classes.filter(x => x.id !== id); persist(); closeSheet();
+      if (!(await dialog({ title: `删除「${c.name}」？`, msg: n ? `其中的 ${n} 项分类资产也会删除。` : '', ok: '删除', danger: true }))) return;
+      S.classes = S.classes.filter(x => x.id !== id); S.items = S.items.filter(i => i.classId !== id); persist(); closeSheet();
+    };
+  }, { isForm: true });
+}
+
+/* ================= 弹层：设置 ================= */
+function settingsSheet() {
+  openSheet(sh => {
+    sh.body.innerHTML = sheetHead('设置') + `
+    <section class="card"><div class="card-h"><h3>汇率</h3><button class="more" id="fetchRates">${ic('refresh')} 联网更新</button></div>
+      ${CURS.filter(c => c !== 'CNY').map(c => `<div class="set-row"><span class="k">1 ${c}<small>${CUR[c].n}</small></span>
+        <span class="val"><input class="rate-in" inputmode="decimal" data-rate="${c}" value="${S.rates[c]}"> CNY</span></div>`).join('')}
+      <p class="note">总资产统一折合人民币（CNY）计算。${S.ratesAt ? '上次联网更新：' + S.ratesAt + '。' : ''}汇率可手动修改，离线时使用最近一次保存的汇率。</p></section>
+    <section class="card"><div class="card-h"><h3>数据</h3></div>
+      <button class="set-row" id="expXlsx"><span class="k">导出 Excel<small>资产汇总、账户余额、分类资产、全部流水、汇率</small></span><span class="val">${ic('down')}</span></button>
+      <button class="set-row" id="shareXlsx"><span class="k">分享 Excel<small>发送到微信、邮件、网盘等</small></span><span class="val">${ic('share')}</span></button>
+      <button class="set-row" id="expJson"><span class="k">备份数据<small>导出完整备份文件（.json），可用于恢复</small></span><span class="val">${ic('down')}</span></button>
+      <button class="set-row" id="impJson"><span class="k">从备份恢复<small>导入 .json 备份，将覆盖当前数据</small></span><span class="val">${ic('up')}</span></button>
+      <button class="set-row" id="clearAll"><span class="k" style="color:var(--down)">清空所有数据</span><span class="val">${ic('trash')}</span></button>
+      <input type="file" id="impFile" accept=".json,application/json" hidden>
+      <p class="note">所有数据仅保存在本机，不上传任何服务器，断网也能正常使用。建议定期导出备份。</p></section>
+    <p class="note" style="text-align:center">资产簿 · v2.0</p>`;
+    bindClose(sh); const B = sh.body;
+    $$('[data-rate]', B).forEach(inp => inp.onchange = () => {
+      const v = num(inp.value);
+      if (!(v > 0)) { inp.value = S.rates[inp.dataset.rate]; return toast('请输入有效汇率'); }
+      S.rates[inp.dataset.rate] = v; persist(); render(); toast('汇率已更新');
+    });
+    $('#fetchRates', B).onclick = fetchRates;
+    $('#expXlsx', B).onclick = () => exportXlsx(false);
+    $('#shareXlsx', B).onclick = () => exportXlsx(true);
+    $('#expJson', B).onclick = exportJson;
+    $('#impJson', B).onclick = () => $('#impFile', B).click();
+    $('#impFile', B).onchange = importJson;
+    $('#clearAll', B).onclick = async () => {
+      if (!(await dialog({ title: '清空所有数据？', msg: '账户、分类资产与记录将被永久删除，无法恢复。建议先导出备份。', ok: '清空', danger: true }))) return;
+      S = defaults(); persist(); toast('已清空'); closeSheet();
     };
   });
-  sh.isForm = true;
 }
 
 /* ================= 汇率 ================= */
@@ -1031,7 +948,7 @@ async function fetchRates() {
     const res = await fetch('https://open.er-api.com/v6/latest/CNY', { cache: 'no-store' });
     const j = await res.json();
     if (j.result !== 'success') throw 0;
-    Object.keys(CUR).forEach(c => { if (c !== 'CNY' && j.rates[c]) S.rates[c] = +(1 / j.rates[c]).toFixed(c === 'JPY' ? 5 : 4); });
+    CURS.forEach(c => { if (c !== 'CNY' && j.rates[c]) S.rates[c] = +(1 / j.rates[c]).toFixed(4); });
     const d = new Date(); S.ratesAt = `${todayStr()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     commit(); toast('汇率已更新');
   } catch (e) { toast('获取失败，请稍后重试或手动填写'); }
@@ -1059,10 +976,9 @@ async function importJson(e) {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
   try {
-    const j = JSON.parse(await file.text());
-    const d = j.data || j;
-    if (!Array.isArray(d.accounts) || !Array.isArray(d.holdings)) throw 0;
-    if (!(await dialog({ title: '从备份恢复？', msg: `备份包含 ${d.accounts.length} 个账户、${d.holdings.length} 项资产、${(d.records || []).length} 条记录。当前数据将被覆盖。`, ok: '恢复' }))) return;
+    const j = JSON.parse(await file.text()); const d = j.data || j;
+    if (!Array.isArray(d.accounts) || d.v !== 2) throw 0;
+    if (!(await dialog({ title: '从备份恢复？', msg: `备份包含 ${d.accounts.length} 个账户、${(d.items || []).length} 项分类资产、${(d.records || []).length} 条记录。当前数据将被覆盖。`, ok: '恢复' }))) return;
     S = normalize(d); commit(); toast('恢复成功');
   } catch (err) { toast('文件无法识别，请选择资产簿备份文件'); }
 }
@@ -1095,7 +1011,6 @@ function zip(files) {
 }
 const xesc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 function colName(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
-// 单元格：字符串 / 数字；{v, s} 指定样式（1 粗体，2 金额，3 粗体金额，4 百分比）
 function sheetXml(rows, widths) {
   const cols = widths ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
   const body = rows.map((row, ri) => `<row r="${ri + 1}">${row.map((cell, ci) => {
@@ -1120,47 +1035,44 @@ function buildXlsx(sheetsData) {
   return zip(files);
 }
 function exportXlsx(share) {
-  const B = S.base, total = totalBase();
+  const total = totalCNY(), it = itemsTotal(), now = new Date();
   const H = arr => arr.map(v => ({ v, s: 1 }));
-  const M = v => ({ v: r2(v), s: 2 }), P = v => ({ v: +v.toFixed(4), s: 4 });
-  const now = new Date();
-  // 汇总
-  const sum = [H(['项目', `金额（${B}）`, '占比']), ['总资产', { v: r2(total), s: 3 }, P(1)], []];
-  sum.push(H(['按资产类别', `金额（${B}）`, '占比']));
-  allocItems('class').forEach(i => sum.push([i.name, M(i.v), P(total ? i.v / total : 0)]));
-  sum.push([]); sum.push(H(['按账户', `金额（${B}）`, '占比']));
-  allocItems('account').forEach(i => sum.push([i.name, M(i.v), P(total ? i.v / total : 0)]));
-  sum.push([]); sum.push(H(['按币种', `金额（${B}）`, '占比']));
-  allocItems('currency').forEach(i => sum.push([i.name, M(i.v), P(total ? i.v / total : 0)]));
+  const M = v => ({ v: r2(v), s: 2 }), P = v => ({ v: +(+v || 0).toFixed(4), s: 4 });
+  const sum = [H(['项目', '金额（CNY）', '占总资产']), ['总资产', { v: r2(total), s: 3 }, P(1)], []];
+  sum.push(H(['按账户', '金额（CNY）', '占总资产']));
+  distItems('account').forEach(i => sum.push([i.name, M(i.v), P(total ? i.v / total : 0)]));
+  sum.push([]); sum.push(H(['按币种', '金额（CNY）', '占总资产']));
+  distItems('currency').forEach(i => sum.push([i.name, M(i.v), P(total ? i.v / total : 0)]));
+  sum.push([]); sum.push(H(['资产分类（单独统计，不计入总资产）', '金额（CNY）', '占总资产']));
+  distItems('class').forEach(i => sum.push([i.name, M(i.v), P(total ? i.v / total : 0)]));
+  sum.push(['分类合计', { v: r2(it), s: 3 }, P(total ? it / total : 0)]);
   sum.push([]); sum.push(['导出时间', `${todayStr()} ${pad(now.getHours())}:${pad(now.getMinutes())}`]);
-  // 明细
-  const det = [H(['账户', '资产项', '类别', '币种', '原币金额', `汇率（1单位=${B}）`, `折合${B}`, '占比'])];
-  S.accounts.forEach(a => accHoldings(a.id).forEach(x => {
-    const v = toBase(x.amount, x.cur);
-    det.push([a.name, x.name || cls(x.classId).name, cls(x.classId).name, x.cur, M(x.amount), +(rate(x.cur) / rate(B)).toFixed(6), M(v), P(total ? v / total : 0)]);
-  }));
-  det.push(['合计', '', '', '', '', '', { v: r2(total), s: 3 }, P(1)]);
-  // 流水
-  const hn = id => { const x = hold(id); return x ? [(acc(x.accountId) || {}).name || '', x.name || cls(x.classId).name] : ['（已删除）', '']; };
-  const rec = [H(['日期', '类型', '账户', '资产项', '币种', '金额', '转入账户', '转入资产项', '转入币种', '转入金额', `折合${B}`, '备注'])];
-  [...S.records].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt - a.createdAt)).forEach(r => {
-    const [an, hn1] = hn(r.holdingId);
-    const signed = r.type === 'out' ? -r.amount : r.amount;
-    if (r.type === 'transfer') { const [tn, th] = hn(r.toHoldingId); rec.push([r.date, TYPE_NAME[r.type], an, hn1, r.cur, M(r.amount), tn, th, r.toCur, M(r.toAmount), M(toBase(r.amount, r.cur)), r.note || '']); }
-    else rec.push([r.date, TYPE_NAME[r.type], an, hn1, r.cur, M(signed), '', '', '', '', M(toBase(signed, r.cur)), r.note || '']);
+
+  const accs = [H(['账户', '币种', '余额（原币）', '汇率（1单位=CNY）', '折合CNY', '占总资产'])];
+  S.accounts.forEach(a => accs.push([a.name, a.cur, M(a.amount), rate(a.cur), M(accCNY(a)), P(total ? accCNY(a) / total : 0)]));
+  accs.push(['合计', '', '', '', { v: r2(total), s: 3 }, P(1)]);
+
+  const its = [H(['类别', '名称', '币种', '金额（原币）', '折合CNY', '占分类合计', '更新日期'])];
+  S.classes.forEach(c => classItems(c.id).forEach(i => { const v = toCNY(i.amount, i.cur); its.push([c.name, i.name || c.name, i.cur, M(i.amount), M(v), P(it ? v / it : 0), i.updatedAt || '']); }));
+  its.push(['合计', '', '', '', { v: r2(it), s: 3 }, P(1), '']);
+
+  const an = id => (acc(id) || { name: '（已删除）' }).name;
+  const rec = [H(['日期', '类型', '账户', '币种', '金额', '转入账户', '转入币种', '转入金额', '折合CNY', '备注'])];
+  [...S.records].sort(recSort).forEach(r => {
+    if (r.type === 'transfer') rec.push([r.date, TYPE_NAME[r.type], an(r.accountId), r.cur, M(r.amount), an(r.toAccountId), r.toCur, M(r.toAmount), M(toCNY(r.amount, r.cur)), r.note || '']);
+    else { const s = r.type === 'out' ? -r.amount : r.amount; rec.push([r.date, TYPE_NAME[r.type], an(r.accountId), r.cur, M(s), '', '', '', M(toCNY(s, r.cur)), r.note || '']); }
   });
-  // 汇率
   const fx = [H(['币种', '名称', '1单位 = CNY'])];
-  Object.keys(CUR).forEach(c => fx.push([c, CUR[c].n, S.rates[c]]));
+  CURS.forEach(c => fx.push([c, CUR[c].n, S.rates[c]]));
   fx.push([]); fx.push(['更新时间', S.ratesAt || '手动设置']);
 
-  const blob = buildXlsx([
-    { name: '资产汇总', rows: sum, widths: [22, 18, 10] },
-    { name: '资产明细', rows: det, widths: [14, 18, 12, 8, 16, 16, 16, 10] },
-    { name: '流水记录', rows: rec, widths: [12, 10, 14, 16, 8, 14, 14, 16, 10, 14, 14, 20] },
+  deliver(buildXlsx([
+    { name: '资产汇总', rows: sum, widths: [34, 18, 12] },
+    { name: '账户余额', rows: accs, widths: [16, 8, 16, 18, 16, 10] },
+    { name: '分类资产', rows: its, widths: [12, 22, 8, 16, 16, 12, 12] },
+    { name: '流水记录', rows: rec, widths: [12, 10, 14, 8, 14, 14, 10, 14, 14, 20] },
     { name: '汇率', rows: fx, widths: [10, 14, 14] }
-  ]);
-  deliver(blob, `资产簿-${stamp()}.xlsx`, share);
+  ]), `资产簿-${stamp()}.xlsx`, share);
 }
 
 /* ================= 启动 ================= */
